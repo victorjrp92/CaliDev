@@ -1,0 +1,97 @@
+---
+title: "Crea el manual de tu empresa con IA: 3 pasos y 4 prompts para copiar"
+description: "Cuando alguien se va, se lleva en la cabeza cómo se hacían las cosas. Con esta guía conviertes lo que sabe tu equipo en un manual paso a paso, sin saber de tecnología."
+date: "2026-11-29"
+tags: ["IA", "Claude", "Procesos", "Manual de procesos", "Pymes"]
+category: "IA para negocios"
+locale: "es"
+author: "Equipo Calidev"
+---
+
+Una persona renuncia y al día siguiente nadie sabe cómo hacía su trabajo. ¿Qué día se cobraba la cartera? ¿Dónde estaba la hoja de pagos? ¿Qué cliente pedía la factura con otro nombre?
+
+Para evitarlo no hace falta un consultor ni un programa nuevo. Hace falta que lo que sabe cada persona quede escrito. La IA hace la parte pesada.
+
+![Tres pasos: cada persona cuenta lo que hace, la IA lo ordena y queda el manual paso a paso](/blog/manual-de-tu-empresa/flujo.svg)
+
+**Qué necesitas:** una cuenta en [claude.ai](https://claude.ai). La versión gratuita sirve para empezar, y los prompts también funcionan en ChatGPT o Gemini. Calcula unos 20 minutos por persona.
+
+## Paso 1: cada persona cuenta lo que hace
+
+Lo difícil no es escribir el manual, es que la gente escriba su reporte. Por eso no le pidas un documento: pídele que converse. Con este prompt la IA entrevista a la persona, una pregunta a la vez, y al final arma el reporte sola.
+
+Cada persona lo pega en su propio chat:
+
+```prompt
+Quiero documentar mi trabajo para que otra persona pueda hacerlo si yo no estoy. Entrevístame como un experto en procesos.
+
+Reglas:
+- Hazme UNA pregunta a la vez y espera mi respuesta.
+- Empieza por mi cargo y por las tareas que hago cada día, cada semana y cada mes.
+- Luego ve tarea por tarea: cuándo la hago, qué programas, archivos o personas uso, los pasos en orden y qué hago cuando algo sale mal.
+- Si respondo algo vago, pídeme un ejemplo concreto.
+- Cuando terminemos, escribe un reporte ordenado por tarea con todo lo que te conté.
+```
+
+Un truco: que respondan con el micrófono del celular. Hablando se acuerdan de más detalles que escribiendo.
+
+## Paso 2: convierte el reporte en manual
+
+Este es el prompt del video. Abre un chat nuevo, pégalo y debajo pon el reporte del paso 1.
+
+```prompt
+Actúa como experto en procesos. Te paso el reporte de un empleado sobre sus tareas. Conviértelo en un manual paso a paso para que otra persona pueda hacer su trabajo sin preguntarle nada.
+
+Para cada tarea incluye:
+1. Cuándo se hace y cuánto tarda.
+2. Los pasos, numerados y en orden.
+3. Herramientas y documentos que usa.
+4. A quién le entrega el resultado.
+5. Errores comunes y cómo evitarlos.
+
+Al final, dime qué le falta al reporte y hazme las preguntas para completarlo.
+
+REPORTE:
+[pega aquí el reporte]
+```
+
+Pásale esas preguntas finales a la persona. Cuando responda, pega sus respuestas en el mismo chat y escribe: «Actualiza el manual con estas respuestas».
+
+## Paso 3: ponlo a prueba
+
+Un manual sirve si alguien nuevo puede seguirlo sin preguntar. Antes de darlo por terminado, pídele a la IA que lo lea como un empleado en su primer día:
+
+```prompt
+Lee este manual como si fueras un empleado nuevo en su primer día, sin conocer la empresa. Marca cada paso donde te quedarías trabado o tendrías que preguntarle a alguien, y explica por qué. Después reescribe solo esos pasos para que queden claros.
+
+MANUAL:
+[pega aquí el manual]
+```
+
+Después viene la prueba real: dale el manual a otra persona del equipo y que haga la tarea una vez. Lo que pregunte es lo que le falta al manual.
+
+## Extra: que no se quede viejo
+
+Los procesos cambian. Cuando algo cambie, o cuando alguien cambie de cargo, usa este:
+
+```prompt
+Este es el manual actual y esto es lo que cambió en el proceso. Actualiza el manual, marca con [NUEVO] lo que agregaste y dime si algún paso quedó contradiciendo a otro.
+
+MANUAL:
+[pega aquí el manual]
+
+LO QUE CAMBIÓ:
+[cuenta aquí qué cambió]
+```
+
+## Tres reglas para no meter la pata
+
+- **Nunca pegues contraseñas, claves ni datos personales de clientes.** En el manual escribe «la clave la tiene el gerente», no la clave.
+- **Un manual por tarea.** «Cobrar la cartera» es un manual; «todo lo que hace contabilidad» son diez.
+- **Guárdalos donde todos los encuentren:** una carpeta compartida con una subcarpeta por área.
+
+## El siguiente paso
+
+Un manual dice cómo se hace. Lo que sigue es que el sistema lo haga: que los recordatorios de cobro salgan solos y que la información no viva en la cabeza ni en el computador de una sola persona. Eso es lo que construimos en Calidev.
+
+Si quieres que lo armemos con tu equipo, [agenda una llamada con nosotros](/agendar).

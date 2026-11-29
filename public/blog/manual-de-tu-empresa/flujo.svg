@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" role="img" aria-labelledby="t d">
+  <title id="t">Del reporte al manual en tres pasos</title>
+  <desc id="d">Una persona cuenta lo que hace, la IA lo ordena y queda un manual paso a paso con casillas.</desc>
+  <defs>
+    <marker id="punta" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#0A3D2E"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="640" rx="28" fill="#E6E8E3"/>
+
+  <!-- 1. La persona cuenta lo que hace -->
+  <g transform="translate(60 70)">
+    <rect width="300" height="360" rx="24" fill="#FAFAF7" stroke="#14201B" stroke-width="4"/>
+    <circle cx="96" cy="120" r="38" fill="#0F2233"/>
+    <path d="M40 232 q56 -78 112 0 z" fill="#0F2233"/>
+    <path d="M150 60 h118 a16 16 0 0 1 16 16 v62 a16 16 0 0 1 -16 16 h-82 l-22 22 v-22 h-14 a16 16 0 0 1 -16 -16 v-62 a16 16 0 0 1 16 -16 z" fill="#FAFAF7" stroke="#14201B" stroke-width="4"/>
+    <g stroke="#14201B" stroke-width="6" stroke-linecap="round">
+      <line x1="170" y1="92" x2="262" y2="92"/>
+      <line x1="170" y1="118" x2="236" y2="118"/>
+    </g>
+    <rect x="40" y="262" width="220" height="70" rx="12" fill="#FAFAF7" stroke="#14201B" stroke-width="4"/>
+    <g stroke="#8C9A93" stroke-width="6" stroke-linecap="round">
+      <line x1="62" y1="288" x2="236" y2="288"/>
+      <line x1="62" y1="310" x2="190" y2="310"/>
+    </g>
+    <circle cx="0" cy="0" r="34" fill="#0A3D2E"/>
+    <text x="0" y="13" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="38" font-weight="700" fill="#FAFAF7">1</text>
+  </g>
+
+  <!-- 2. La IA lo ordena -->
+  <g transform="translate(450 70)">
+    <rect width="300" height="360" rx="24" fill="#0A3D2E"/>
+    <g transform="translate(150 150)" fill="#C8F045">
+      <path d="M0 -92 C10 -30 30 -10 92 0 C30 10 10 30 0 92 C-10 30 -30 10 -92 0 C-30 -10 -10 -30 0 -92 z"/>
+      <path transform="translate(78 -70) scale(0.32)" d="M0 -92 C10 -30 30 -10 92 0 C30 10 10 30 0 92 C-10 30 -30 10 -92 0 C-30 -10 -10 -30 0 -92 z"/>
+    </g>
+    <g stroke="#FAFAF7" stroke-width="6" stroke-linecap="round" opacity="0.85">
+      <line x1="60" y1="286" x2="240" y2="286"/>
+      <line x1="60" y1="312" x2="200" y2="312"/>
+    </g>
+    <circle cx="0" cy="0" r="34" fill="#C8F045" stroke="#0A3D2E" stroke-width="4"/>
+    <text x="0" y="13" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="38" font-weight="700" fill="#0A3D2E">2</text>
+  </g>
+
+  <!-- 3. Queda el manual -->
+  <g transform="translate(840 70)">
+    <rect width="300" height="360" rx="24" fill="#FAFAF7" stroke="#14201B" stroke-width="4"/>
+    <g font-family="Helvetica, Arial, sans-serif">
+      <g transform="translate(44 64)">
+        <rect width="40" height="40" rx="8" fill="#0A3D2E"/>
+        <path d="M10 21 l7 7 l14 -16" fill="none" stroke="#C8F045" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="64" y1="20" x2="212" y2="20" stroke="#14201B" stroke-width="6" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(44 134)">
+        <rect width="40" height="40" rx="8" fill="#0A3D2E"/>
+        <path d="M10 21 l7 7 l14 -16" fill="none" stroke="#C8F045" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="64" y1="20" x2="184" y2="20" stroke="#14201B" stroke-width="6" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(44 204)">
+        <rect width="40" height="40" rx="8" fill="#0A3D2E"/>
+        <path d="M10 21 l7 7 l14 -16" fill="none" stroke="#C8F045" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="64" y1="20" x2="200" y2="20" stroke="#14201B" stroke-width="6" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(44 274)">
+        <rect width="40" height="40" rx="8" fill="none" stroke="#14201B" stroke-width="4"/>
+        <line x1="64" y1="20" x2="160" y2="20" stroke="#8C9A93" stroke-width="6" stroke-linecap="round"/>
+      </g>
+    </g>
+    <circle cx="0" cy="0" r="34" fill="#0A3D2E"/>
+    <text x="0" y="13" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="38" font-weight="700" fill="#FAFAF7">3</text>
+  </g>
+
+  <!-- Flechas -->
+  <g stroke="#0A3D2E" stroke-width="6" fill="none" marker-end="url(#punta)">
+    <line x1="372" y1="250" x2="434" y2="250"/>
+    <line x1="762" y1="250" x2="824" y2="250"/>
+  </g>
+
+  <!-- Rótulos -->
+  <g font-family="Helvetica, Arial, sans-serif" font-size="40" font-weight="700" fill="#14201B" text-anchor="middle">
+    <text x="210" y="500">Cada persona</text>
+    <text x="210" y="548">cuenta lo que hace</text>
+    <text x="600" y="500">La IA lo</text>
+    <text x="600" y="548">ordena</text>
+    <text x="990" y="500">Queda el manual</text>
+    <text x="990" y="548">paso a paso</text>
+  </g>
+</svg>

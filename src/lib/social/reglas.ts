@@ -103,3 +103,12 @@ export function debeAbrirConversacion(yaEntroPorEstaPublicacion: boolean, pasoAc
   if (pasoActual === "revision") return false;
   return true;
 }
+
+/**
+ * Respuesta pública fija para quien comenta la palabra clave, por turnos: el
+ * turno es el número de comentarios ya vistos en la publicación, así dos
+ * respuestas seguidas nunca son iguales. Sin lista (null), la redacta la IA.
+ */
+export function respuestaRotada(xs: string[] | undefined, turno: number): string | null {
+  return xs?.length ? xs[turno % xs.length] : null;
+}

@@ -35,3 +35,15 @@ test("flujo recurso: completa los textos, exige enlace y botones distintos", () 
   assert.equal(validarAutomatizacion({ ...blog, landingUrl: null, textos: { flujoDm: "recurso" } }).ok, false);
   assert.equal(validarAutomatizacion({ ...blog, textos: { flujoDm: "recurso", recurso: { botonEnviar: "Listo", botonSeguido: "listo" } } }).ok, false);
 });
+test("flujo recurso: las respuestas públicas fijas se guardan (máx. 8, ≤ 290) y vacías quedan en IA", () => {
+  const blog = { ...base, landingUrl: "https://calidev.dev/es/blog/manual-de-tu-empresa-con-ia", palabrasClave: ["manual"] };
+  const diez = Array.from({ length: 10 }, (_, i) => `Respuesta ${i} ` + "x".repeat(400));
+  const r = validarAutomatizacion({ ...blog, textos: { flujoDm: "recurso", recurso: { publicas: ["", ...diez] } } });
+  assert.equal(r.ok, true);
+  if (r.ok) {
+    assert.equal(r.valor.textos.recurso?.publicas?.length, 8);
+    assert.equal(r.valor.textos.recurso!.publicas!.every((x) => x.length <= 290), true);
+  }
+  const sin = validarAutomatizacion({ ...blog, textos: { flujoDm: "recurso" } });
+  assert.equal(sin.ok && sin.valor.textos.recurso?.publicas, undefined);
+});

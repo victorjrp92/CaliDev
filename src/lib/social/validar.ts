@@ -58,6 +58,8 @@ export function validarAutomatizacion(b: Record<string, unknown>): { ok: true; v
         boton: cad(r.tarjeta?.boton, 20) || R.tarjeta.boton,
       },
     };
+    const publicas = lista(r.publicas, []);
+    if (publicas.length) textos.recurso.publicas = publicas;
     if (!landing) return { ok: false, error: "Para enviar un recurso, pon su enlace en «Landing» (por ejemplo, el blog)" };
     if (textos.recurso.botonEnviar.toLowerCase() === textos.recurso.botonSeguido.toLowerCase()) {
       return { ok: false, error: "Los botones «Envíamelo» y «Ya te sigo» deben tener textos distintos" };

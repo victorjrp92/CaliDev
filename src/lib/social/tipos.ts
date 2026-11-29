@@ -48,6 +48,8 @@ export interface Recurso {
   reintento: string;
   entrega: string;
   tarjeta: Omit<Tarjeta, "url">;
+  /** Respuestas públicas fijas al comentario con la clave; rotan por turnos. Vacío = las redacta la IA. */
+  publicas?: string[];
 }
 
 /** Todo lo que Victor puede editar de una automatización. */

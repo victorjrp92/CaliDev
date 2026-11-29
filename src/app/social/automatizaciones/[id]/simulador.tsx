@@ -18,7 +18,7 @@ export function Simulador({ config }: { config: object }) {
     if (res.ok) setR(d);
   }
   const ACCION: Record<string, string> = {
-    ia: "Responde con IA", contacto: "Responde con IA + mensaje privado", fijo_aliado: "Texto fijo del aliado",
+    ia: "Responde con IA", contacto: "Responde + mensaje privado", fijo_aliado: "Texto fijo del aliado",
     fijo_critica: "«Gracias por tu comentario» + aviso", ignorar: "No responde + aviso", revision: "Te lo deja a ti",
   };
   return (

@@ -2,9 +2,10 @@
 
 import type { Recurso } from "@/lib/social/tipos";
 import { Campo } from "./campo";
+import { RespuestasPublicas } from "./respuestas-publicas";
 
 /**
- * El flujo «recurso» dibujado como diagrama: privado con botón → (si se exige)
+ * El flujo «recurso» dibujado como diagrama: respuesta pública → privado con botón → (si se exige)
  * ¿te sigue? → entrega. Cada texto se edita en su sitio.
  */
 export function FlujoRecurso({ r, onCambio }: { r: Recurso; onCambio: (r: Recurso) => void }) {
@@ -12,6 +13,8 @@ export function FlujoRecurso({ r, onCambio }: { r: Recurso; onCambio: (r: Recurs
   const Flecha = () => <div className="mx-auto h-5 w-0.5 bg-[#8C9A93]" />;
   return (
     <div className="flex flex-col">
+      <RespuestasPublicas xs={r.publicas ?? []} onCambio={(xs) => set("publicas", xs)} />
+      <Flecha />
       <div className="mx-auto w-full max-w-md rounded-2xl border-2 border-[var(--verde)] bg-[#F7FBEF] p-3.5">
         <p className="mb-2 text-[11px] font-bold tracking-wide text-[var(--verde)]">MENSAJE PRIVADO · AL COMENTAR LA PALABRA CLAVE</p>
         <Campo etiqueta="Mensaje" valor={r.apertura} onCambio={(v) => set("apertura", v)} max={600} />

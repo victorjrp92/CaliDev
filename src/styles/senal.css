@@ -522,6 +522,49 @@
   font-size: 0.875rem;
 }
 
+/* Botón «Copiar» sobre cada bloque. El bloque reserva arriba su alto para
+   que el botón nunca tape la primera línea. */
+.articulo .bloque-codigo {
+  position: relative;
+}
+
+.articulo .bloque-codigo pre {
+  padding-top: 3.1rem;
+}
+
+.articulo .bloque-codigo-boton {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  min-height: 2.25rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--lima);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--lima);
+  font-family: var(--font-plex), ui-monospace, monospace;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.articulo .bloque-codigo-boton:hover {
+  background: var(--lima);
+  color: var(--tinta);
+}
+
+/* Los prompts son prosa para copiar, no código: se parten en líneas en vez de
+   obligar a deslizar de lado en el celular. */
+.articulo pre:has(> code.language-prompt) {
+  font-family: inherit;
+}
+
+.articulo pre code.language-prompt {
+  font-family: inherit;
+  white-space: pre-wrap;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
 .articulo img {
   border-radius: 12px;
 }

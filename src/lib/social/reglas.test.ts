@@ -72,7 +72,7 @@ test("la clave sola abre el privado aunque Jev la tome por etiqueta o emoji", ()
   assert.equal(accionFinal("ignorar", "orden", c), "ignorar");
 });
 
-import { debeAbrirConversacion } from "./reglas";
+import { debeAbrirConversacion, respuestaRotada } from "./reglas";
 
 test("el mensaje se abre una vez por publicación, no una vez por persona", () => {
   // nunca ha entrado: se le escribe
@@ -97,4 +97,11 @@ test("flujo recurso: la clave en cualquier parte abre el privado; el interés si
 test("en modo borradores o tema sensible la clave no salta la revisión", () => {
   assert.equal(accionFinal("revision", "editar", { palabrasClave: ["editar"], detectarInteres: true, flujoDm: "recurso", modo: "borradores" }), "revision");
   assert.equal(accionFinal("revision", "ayuda", { palabrasClave: ["ayuda"], detectarInteres: true, modo: "automatico", sensible: true }), "revision");
+});
+
+test("las respuestas públicas fijas rotan por turno: dos seguidas nunca se repiten", () => {
+  const xs = ["a", "b", "c"];
+  assert.deepEqual([0, 1, 2, 3, 4].map((i) => respuestaRotada(xs, i)), ["a", "b", "c", "a", "b"]);
+  assert.equal(respuestaRotada([], 3), null);
+  assert.equal(respuestaRotada(undefined, 3), null);
 });

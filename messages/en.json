@@ -71,6 +71,8 @@
     "related": "Related Articles",
     "published": "Published",
     "author": "Author",
+    "copiar": "Copy",
+    "copiado": "Copied",
     "vacio_titulo": "No articles in English yet.",
     "vacio_desc": "We write in three languages and not always at once. In the meantime, what's published is in Spanish.",
     "vacio_boton": "See the Spanish articles",

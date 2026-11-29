@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { clasificarComentario } from "@/lib/social/jev";
 import { redactar } from "@/lib/social/redactor";
-import { accionFinal, decidir } from "@/lib/social/reglas";
+import { accionFinal, decidir, respuestaRotada } from "@/lib/social/reglas";
 import { sinSesion } from "@/lib/social/sesion";
 import { validarAutomatizacion } from "@/lib/social/validar";
 
@@ -23,7 +23,8 @@ export async function POST(peticion: Request) {
     accion === "ignorar" ? null
     : accion === "fijo_aliado" ? a.textos.pubAliado[0]
     : accion === "fijo_critica" ? a.textos.pubCritica[0]
-    : await redactar(comentario, objetivo, a.contexto);
+    : (accion === "contacto" && a.textos.flujoDm === "recurso" ? respuestaRotada(a.textos.recurso?.publicas, Date.now()) : null)
+      ?? await redactar(comentario, objetivo, a.contexto);
   return NextResponse.json({ tipo, confianza, accion, respuesta, mensaje: accion !== "contacto" ? null
     : a.textos.recurso ? `${a.textos.recurso.apertura} [${a.textos.recurso.botonEnviar}]` : a.textos.pregunta });
 }

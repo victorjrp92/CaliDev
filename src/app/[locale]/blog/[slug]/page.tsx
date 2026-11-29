@@ -3,6 +3,7 @@ import { MDXRemote } from 'next-mdx-remote/rsc';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { ShareButtons } from '@/components/share-buttons';
+import { BloqueCodigo } from '@/components/blog/bloque-codigo';
 import { Panel } from '@/components/senal/panel';
 import { Link } from '@/i18n/routing';
 import { alternatesDe, urlCanonica } from '@/lib/canonica';
@@ -98,6 +99,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ local
         <article className="articulo mx-auto max-w-[68ch]">
           <MDXRemote
             source={post.content}
+            components={{ pre: (p) => <BloqueCodigo {...p} copiar={t('copiar')} copiado={t('copiado')} /> }}
             options={{
               mdxOptions: {
                 remarkPlugins: [remarkGfm],

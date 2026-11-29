@@ -5,7 +5,7 @@ import { codigoPersona } from "./enlaces";
 import * as ig from "./instagram";
 import { clasificarComentario } from "./jev";
 import { redactar } from "./redactor";
-import { accionFinal, debeAbrirConversacion, decidir, puedeRespuestaPrivada, siguienteRevision, fechaIg } from "./reglas";
+import { accionFinal, debeAbrirConversacion, decidir, puedeRespuestaPrivada, respuestaRotada, siguienteRevision, fechaIg } from "./reglas";
 import type { Accion, Automatizacion } from "./tipos";
 
 const CUENTA = "calidevdev";
@@ -24,10 +24,13 @@ export interface ResumenComentarios {
 }
 
 /** Texto de la respuesta pública según la acción (null = no se responde). */
-async function textoPublico(accion: Accion, tipo: string, texto: string, a: Automatizacion) {
+async function textoPublico(accion: Accion, tipo: string, texto: string, a: Automatizacion, turno: number) {
   switch (accion) {
     case "ia": return redactar(texto, OBJETIVO_IA[tipo] ?? OBJETIVO_IA.otro, a.contexto);
-    case "contacto": return redactar(texto, OBJETIVO_IA.quiere_contacto, a.contexto);
+    case "contacto": {
+      const fija = a.textos.flujoDm === "recurso" ? respuestaRotada(a.textos.recurso?.publicas, turno) : null;
+      return fija ?? redactar(texto, OBJETIVO_IA.quiere_contacto, a.contexto);
+    }
     case "fijo_aliado": return alAzar(a.textos.pubAliado);
     case "fijo_critica": return alAzar(a.textos.pubCritica);
     case "revision": return redactar(texto, OBJETIVO_IA.otro, a.contexto); // borrador
@@ -35,12 +38,12 @@ async function textoPublico(accion: Accion, tipo: string, texto: string, a: Auto
   }
 }
 
-async function procesar(c: ig.ComentarioIg, a: Automatizacion, acc: Acciones, r: ResumenComentarios) {
+async function procesar(c: ig.ComentarioIg, a: Automatizacion, acc: Acciones, r: ResumenComentarios, turno: number) {
   const usuario = c.from?.username ?? c.username ?? null;
   const igsid = c.from?.id ?? null;
   const { tipo, confianza } = await clasificarComentario(c.text, a.contexto);
   const accion = accionFinal(decidir(tipo, confianza, a), c.text, { ...a, flujoDm: a.textos.flujoDm });
-  const respuesta = await textoPublico(accion, tipo, c.text, a);
+  const respuesta = await textoPublico(accion, tipo, c.text, a, turno);
 
   const reservado = await datos.reservarComentario({
     id: c.id, mediaId: a.mediaId, usuario, igsid, texto: c.text, ts: c.timestamp,
@@ -118,11 +121,11 @@ export async function cicloComentarios(acc: Acciones): Promise<ResumenComentario
         .filter((c) => (c.from?.username ?? c.username) !== CUENTA)
         .filter((c) => !a.activadoEn || fechaIg(c.timestamp) >= Date.parse(a.activadoEn))
         .sort((x, y) => fechaIg(x.timestamp) - fechaIg(y.timestamp));
-      for (const c of nuevos) {
+      for (const [i, c] of nuevos.entries()) {
         if (!acc.caben(2)) { completo = false; break; }
         r.nuevos++;
         try {
-          await procesar(c, a, acc, r);
+          await procesar(c, a, acc, r, vistos.size + i);
         } catch (e) {
           // Falló antes de reservar (Jev, Gemini, red): no salió nada a
           // Instagram. No se da el conteo por visto, así se reintenta.
