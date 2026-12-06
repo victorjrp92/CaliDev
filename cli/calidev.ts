@@ -19,6 +19,7 @@ import * as login from "./comandos/login.ts";
 import * as nota from "./comandos/nota.ts";
 import * as oportunidad from "./comandos/oportunidad.ts";
 import * as persona from "./comandos/persona.ts";
+import * as proyecto from "./comandos/proyecto.ts";
 import * as tarea from "./comandos/tarea.ts";
 import * as yo from "./comandos/yo.ts";
 
@@ -38,6 +39,7 @@ const COMANDOS: Record<string, Comando> = {
   aprobacion: { ayuda: aprobacion.AYUDA, correr: aprobacion.aprobacion, conSub: true },
   cobro: { ayuda: cobro.AYUDA, correr: cobro.cobro, conSub: true },
   cliente: { ayuda: cliente.AYUDA, correr: cliente.cliente, conSub: true },
+  proyecto: { ayuda: proyecto.AYUDA, correr: proyecto.proyecto, conSub: true },
   auditoria: { ayuda: auditoria.AYUDA, correr: (_s, a) => auditoria.auditoria(a), conSub: false },
 };
 

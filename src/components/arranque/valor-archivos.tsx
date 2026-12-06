@@ -15,7 +15,7 @@ export function ValorArchivos({ campo, valor }: { campo: Campo; valor: string[] 
           (a) =>
             a && (
               <li key={a.url}>
-                <a href={a.url} target="_blank" rel="noreferrer" className="text-[var(--verde)] underline underline-offset-2">
+                <a href={a.url} target="_blank" rel="noreferrer" className="text-[var(--acento-texto,var(--verde))] underline underline-offset-2">
                   {a.nombre}
                 </a>
               </li>
@@ -37,7 +37,7 @@ export function ValorArchivos({ campo, valor }: { campo: Campo; valor: string[] 
               <p className="px-2 py-1 text-[12px] font-semibold">
                 {m.tipo}
                 {m.paginas.slice(1).map((p, k) => (
-                  <a key={p} href={p} target="_blank" rel="noreferrer" className="ml-1 font-normal text-[var(--verde)] underline">
+                  <a key={p} href={p} target="_blank" rel="noreferrer" className="ml-1 font-normal text-[var(--acento-texto,var(--verde))] underline">
                     p{k + 2}
                   </a>
                 ))}

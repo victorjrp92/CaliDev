@@ -17,7 +17,7 @@ function Valor({ valor }: { valor: string | string[] }) {
       <ul className="flex flex-col gap-1">
         {enlaces.map((a) => (
           <li key={a.url}>
-            <a href={a.url} target="_blank" rel="noreferrer" className="text-[var(--verde)] underline underline-offset-2">
+            <a href={a.url} target="_blank" rel="noreferrer" className="text-[var(--acento-texto,var(--verde))] underline underline-offset-2">
               {a.nombre}
             </a>
           </li>
@@ -33,11 +33,11 @@ export function RespuestasAnteriores({ anteriores, nombres }: { anteriores: Ante
   return (
     <section className="mt-10">
       <h2 className="text-[19px] font-bold">Respuestas a preguntas que ya no están en el formulario</h2>
-      <p className="mt-1 text-[14px] text-[#46554D]">Las respondió antes de que simplificáramos el formulario. Siguen guardadas.</p>
-      <dl className="mt-3 grid gap-x-6 gap-y-3 rounded-2xl border border-dashed border-[#D8DCD4] bg-white p-4 sm:grid-cols-2">
+      <p className="mt-1 text-[14px] text-[var(--texto-2,#46554D)]">Las respondió antes de que simplificáramos el formulario. Siguen guardadas.</p>
+      <dl className="mt-3 grid gap-x-6 gap-y-3 rounded-2xl border border-dashed border-[#D8DCD4] bg-[var(--lienzo,#fff)] p-4 sm:grid-cols-2">
         {anteriores.map((a) => (
           <div key={`${a.seccion}.${a.campo}.${a.indice ?? 0}`}>
-            <dt className="text-[12.5px] font-semibold text-[#5A6B63]">
+            <dt className="text-[12.5px] font-semibold text-[var(--texto-2,#5A6B63)]">
               {nombres?.[a.seccion] ?? a.seccion} · {nombres?.[`${a.seccion}.${a.campo}`] ?? a.campo}
               {a.indice ? ` (n.º ${a.indice})` : ""}
             </dt>

@@ -160,6 +160,13 @@ export async function moverEtapa(actor: Actor | null, id: number, m: Movimiento)
     } catch (e) {
       console.error("CRM: no se creó la suscripción de la oportunidad", id, e);
     }
+    // Y su proyecto con el arranque (spec §10, fase 2). Va después para enlazar la suscripción si nació.
+    try {
+      const { proyectoDesdeGanada } = await import("./proyectos");
+      await proyectoDesdeGanada(actor, id);
+    } catch (e) {
+      console.error("CRM: no se creó el proyecto de la oportunidad", id, e);
+    }
   }
   return despues;
 }

@@ -22,7 +22,7 @@ export type Arranque = {
 };
 
 let tabla: Promise<unknown> | null = null;
-function asegurarTabla() {
+export function asegurarTabla() {
   tabla ??= (async () => {
     await sql`
       CREATE TABLE IF NOT EXISTS arranques (

@@ -7,8 +7,8 @@ import type { Valores } from "@/lib/arranque/esquema";
 import { plantillaDe } from "@/lib/arranque/plantillas";
 import { seccionCompleta, visible } from "@/lib/arranque/validar";
 import { Puerta } from "../../leads/puerta";
-import { ValorArchivos } from "./valor-archivos";
-import { RespuestasAnteriores } from "./respuestas-anteriores";
+import { ValorArchivos } from "@/components/arranque/valor-archivos";
+import { RespuestasAnteriores } from "@/components/arranque/respuestas-anteriores";
 import { respuestasAnteriores } from "@/lib/arranque/anteriores";
 
 export const dynamic = "force-dynamic";

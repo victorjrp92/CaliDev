@@ -24,6 +24,9 @@ const nextConfig: NextConfig = {
       { source: "/servinomic/leads", destination: "/crm/ventas", permanent: true },
       { source: "/servinomic/contratos", destination: "/crm/contratos", permanent: true },
       { source: "/admin/payments", destination: "/crm/finanzas/cobros", permanent: true },
+      // Los arranques cuelgan ahora de cada cliente; su API (/servinomic/arranques/api) sigue igual.
+      { source: "/servinomic/arranques", destination: "/crm/clientes", permanent: true },
+      { source: "/servinomic/arranques/:id(\\d+)", destination: "/crm/clientes/arranques/:id", permanent: true },
     ];
   },
 };

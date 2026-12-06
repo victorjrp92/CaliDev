@@ -79,6 +79,15 @@ export const ENDPOINTS: Endpoint[] = [
   { metodo: "GET", ruta: "/api/crm/v1/finanzas", permiso: "finanzas:leer", hace: "Resumen del mes: MRR, ingresos, por cobrar, mora, gastos, margen por empresa y meta (?mes=AAAA-MM)" },
   { metodo: "GET", ruta: "/api/crm/v1/finanzas/exportar", permiso: "finanzas:leer", hace: "CSV del mes para el contador (?mes=AAAA-MM)" },
 
+  { metodo: "GET", ruta: "/api/crm/v1/proyectos", permiso: "proyectos:leer", hace: "Proyectos de clientes con su arranque e incidencias abiertas (?estado=arranque|activo|pausado|cerrado|todos&responsable_id=&empresa_id=); sin estado, los no cerrados" },
+  { metodo: "POST", ruta: "/api/crm/v1/proyectos", permiso: "proyectos:escribir", hace: "Crear proyecto a mano (ganar una oportunidad ya lo crea)", cuerpo: "{nombre?, empresa_id?, persona_id?, oportunidad_id?, producto_id?, responsable_id?, arranque_id? | plantilla?: servinomic|seirilegal, instancia_url?, notas?}" },
+  { metodo: "GET", ruta: "/api/crm/v1/proyectos/[id]", permiso: "proyectos:leer", hace: "Un proyecto con su arranque y todas sus incidencias" },
+  { metodo: "PATCH", ruta: "/api/crm/v1/proyectos/[id]", permiso: "proyectos:escribir", hace: "Editar estado, responsable, instancia o notas; enlazar o crear el arranque si no tiene", cuerpo: "{nombre?, estado?, responsable_id?, instancia_url?, notas?, arranque_id? | plantilla?}" },
+  { metodo: "POST", ruta: "/api/crm/v1/proyectos/[id]/incidencias", permiso: "proyectos:escribir", hace: "Registrar incidencia, soporte o deploy (un deploy nace resuelto)", cuerpo: "{titulo, tipo?: incidencia|soporte|deploy, detalle?, severidad?: baja|media|alta, asignada_a?}" },
+  { metodo: "GET", ruta: "/api/crm/v1/incidencias", permiso: "proyectos:leer", hace: "Incidencias (?estado=abierta|resuelta|todas&proyecto_id=); sin estado, las abiertas" },
+  { metodo: "PATCH", ruta: "/api/crm/v1/incidencias/[id]", permiso: "proyectos:escribir", hace: "Resolver (pide resolucion), reabrir, asignar o cambiar severidad", cuerpo: "{estado?: abierta|resuelta, resolucion?, severidad?, asignada_a?}" },
+  { metodo: "GET", ruta: "/api/crm/v1/arranques", permiso: "proyectos:leer", hace: "Formularios de arranque con su avance (?sueltos=1: solo los que no están en un proyecto)" },
+
   { metodo: "GET", ruta: "/api/crm/v1/aprobaciones", permiso: "aprobaciones:leer", hace: "Cola de aprobaciones (?estado=pendiente|aprobada|rechazada|ejecutada|fallida|todas)" },
   { metodo: "POST", ruta: "/api/crm/v1/aprobaciones", permiso: "aprobaciones:solicitar", hace: "Pedir una acción externa: responde 202 {aprobacion_id}", cuerpo: "{tipo, payload, vista_previa, entidad?, entidad_id?}" },
   { metodo: "GET", ruta: "/api/crm/v1/aprobaciones/[id]", permiso: "aprobaciones:leer", hace: "Una aprobación" },

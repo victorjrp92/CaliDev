@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   await marcarEnviado(a.id);
   const falto = faltan.length ? ` Quedó sin completar: ${faltan.join(", ")}.` : "";
   after(async () => {
-    const panel = `https://calidev.dev/servinomic/arranques/${a.id}`;
+    const panel = `https://calidev.dev/crm/clientes/arranques/${a.id}`;
     await enviarCorreo({
       para: CORREO_VICTOR,
       asunto: `Arranque listo: ${a.negocio || a.cliente}`,

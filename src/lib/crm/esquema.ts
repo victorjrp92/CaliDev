@@ -247,6 +247,7 @@ async function crear() {
   await sql`CREATE INDEX IF NOT EXISTS crm_contrato_envios_contrato ON crm_contrato_envios (contrato_id, at)`;
 
   await finanzas();
+  await proyectos();
 }
 
 /**
@@ -392,4 +393,53 @@ async function finanzas() {
     INSERT INTO crm_promos (codigo, descripcion, producto_id, concepto, porcentaje)
     VALUES ('captura', '15 % de descuento en el arranque de ServiNomic', ${p}, 'arranque', 15)
     ON CONFLICT (lower(codigo)) DO NOTHING`;
+}
+
+/**
+ * Clientes ganados (fase 2): el proyecto enlaza la oportunidad, la suscripción,
+ * el arranque (tabla `arranques`, sin FK porque es del panel viejo), la
+ * instancia desplegada y quién responde por él. `crm_incidencias` guarda
+ * soporte, fallos y deploys; un deploy nace resuelto porque es un registro.
+ */
+async function proyectos() {
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_proyectos (
+      id SERIAL PRIMARY KEY,
+      nombre TEXT NOT NULL,
+      empresa_id INT REFERENCES crm_empresas(id),
+      persona_id INT REFERENCES crm_personas(id),
+      oportunidad_id INT REFERENCES crm_oportunidades(id),
+      producto_id INT REFERENCES crm_productos(id),
+      suscripcion_id INT REFERENCES crm_suscripciones(id),
+      arranque_id INT,
+      responsable_id INT REFERENCES crm_usuarios(id),
+      estado TEXT NOT NULL DEFAULT 'arranque' CHECK (estado IN ('arranque', 'activo', 'pausado', 'cerrado')),
+      instancia_url TEXT,
+      notas TEXT,
+      creado_por INT REFERENCES crm_usuarios(id),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`;
+  // Ganar dos veces no crea dos proyectos, y un arranque pertenece a un solo proyecto.
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS crm_proyectos_oportunidad ON crm_proyectos (oportunidad_id) WHERE oportunidad_id IS NOT NULL`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS crm_proyectos_arranque ON crm_proyectos (arranque_id) WHERE arranque_id IS NOT NULL`;
+  await sql`CREATE INDEX IF NOT EXISTS crm_proyectos_estado ON crm_proyectos (estado, updated_at)`;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_incidencias (
+      id SERIAL PRIMARY KEY,
+      proyecto_id INT NOT NULL REFERENCES crm_proyectos(id),
+      tipo TEXT NOT NULL DEFAULT 'incidencia' CHECK (tipo IN ('incidencia', 'soporte', 'deploy')),
+      titulo TEXT NOT NULL,
+      detalle TEXT,
+      severidad TEXT NOT NULL DEFAULT 'media' CHECK (severidad IN ('baja', 'media', 'alta')),
+      estado TEXT NOT NULL DEFAULT 'abierta' CHECK (estado IN ('abierta', 'resuelta')),
+      asignada_a INT REFERENCES crm_usuarios(id),
+      abierta_por INT REFERENCES crm_usuarios(id),
+      resuelta_at TIMESTAMPTZ,
+      resolucion TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT crm_incidencia_resuelta CHECK ((estado = 'resuelta') = (resuelta_at IS NOT NULL))
+    )`;
+  await sql`CREATE INDEX IF NOT EXISTS crm_incidencias_proyecto ON crm_incidencias (proyecto_id, estado, created_at)`;
 }

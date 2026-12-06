@@ -36,6 +36,9 @@ export const PERMISOS = [
   "finanzas:escribir",
   "cobros:borrador",
   "cobros:crear",
+  // Fase 2: clientes ganados → proyecto, arranque, instancia e incidencias.
+  "proyectos:leer",
+  "proyectos:escribir",
 ] as const;
 
 export type Permiso = (typeof PERMISOS)[number];
@@ -74,6 +77,7 @@ export const ROLES: Record<Rol, ReadonlySet<Permiso>> = {
     "contratos:leer",
     "finanzas:leer",
     "cobros:borrador",
+    "proyectos:leer",
   ]),
   // Los crons (ciclo de IG, webhook de Stripe): leen, sincronizan y piden aprobación.
   sistema: new Set<Permiso>([

@@ -47,6 +47,10 @@ export function MenuLateral({ nombre, rol, pendientes, agentes }: { nombre: stri
         { href: "/crm/productos", texto: "Productos", icono: "caja" },
       ],
     },
+    {
+      titulo: "Operación",
+      items: [{ href: "/crm/clientes", texto: "Clientes", icono: "maletin" }],
+    },
   ];
   if (agentes) grupos.push({ titulo: "Equipo", items: [{ href: "/crm/agentes", texto: "Agentes", icono: "robot" }] });
 
