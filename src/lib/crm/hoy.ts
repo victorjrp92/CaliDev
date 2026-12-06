@@ -6,6 +6,7 @@ import { type Cobro, cobrosQueVencen } from "./cobros";
 import { resumen } from "./finanzas";
 import { listarOportunidades, type Oportunidad } from "./oportunidades";
 import { type Permiso, tienePermiso } from "./permisos";
+import { type Tarjeta, tableroClientes, tableroVenta } from "./tablero";
 import { listarTareas, type Tarea } from "./tareas";
 
 /**
@@ -48,6 +49,8 @@ export type Hoy = {
   citas_sin_hora: number | null;
   tareas: Tarea[] | null;
   oportunidades_vencidas: Oportunidad[] | null;
+  /** Personas y clientes que pasaron (o están por pasar) el límite de días de su etapa, lo más atrasado primero. */
+  enfriandose: Tarjeta[] | null;
   aprobaciones: { total: number; primeras: Aprobacion[] } | null;
   embudo: Embudo | null;
   finanzas: FinanzasHoy | null;
@@ -68,10 +71,14 @@ export type FinanzasHoy = {
 const contar = async (q: Promise<{ rows: { n: string | number }[] }>) => Number((await q).rows[0]?.n ?? 0);
 const existe = async (t: string) => (await sql<{ ok: boolean }>`SELECT to_regclass(${t}) IS NOT NULL AS ok`).rows[0]?.ok ?? false;
 
-/** Etapa alcanzada en [desde, hasta) según el historial, contando oportunidades distintas. */
-const llegaronA = (etapa: string, desde: Date, hasta: Date) =>
+/**
+ * Etapas alcanzadas en [desde, hasta) según el historial, contando oportunidades
+ * distintas. Se pasan también los nombres de antes del 6-dic-2026, que siguen en
+ * el historial.
+ */
+const llegaronA = (etapas: string[], desde: Date, hasta: Date) =>
   contar(sql`SELECT COUNT(DISTINCT oportunidad_id) AS n FROM crm_etapas_historial
-             WHERE a = ${etapa} AND at >= ${desde.toISOString()} AND at < ${hasta.toISOString()}`);
+             WHERE a = ANY(${etapas}::text[]) AND at >= ${desde.toISOString()} AND at < ${hasta.toISOString()}`);
 
 export async function embudo(ahora = new Date()): Promise<Embudo> {
   const { desde, hasta } = semanaColombia(ahora);
@@ -91,12 +98,12 @@ export async function embudo(ahora = new Date()): Promise<Embudo> {
     : 0;
 
   const [calificados, hechos, propuestas, cierres_mes, ganados, diagnosticados] = await Promise.all([
-    llegaronA("calificado", desde, hasta),
-    llegaronA("diagnostico_hecho", desde, hasta),
-    llegaronA("propuesta", desde, hasta),
-    llegaronA("ganado", mes, new Date(ahora.getTime() + 1)),
+    llegaronA(["con_correo", "calificado"], desde, hasta),
+    llegaronA(["llamada1_hecha", "llamada2_hecha", "diagnostico_hecho"], desde, hasta),
+    llegaronA(["propuesta"], desde, hasta),
+    llegaronA(["ganado"], mes, new Date(ahora.getTime() + 1)),
     contar(sql`SELECT COUNT(DISTINCT oportunidad_id) AS n FROM crm_etapas_historial WHERE a = 'ganado'`),
-    contar(sql`SELECT COUNT(DISTINCT oportunidad_id) AS n FROM crm_etapas_historial WHERE a IN ('diagnostico_agendado', 'diagnostico_hecho')`),
+    contar(sql`SELECT COUNT(DISTINCT oportunidad_id) AS n FROM crm_etapas_historial WHERE a IN ('llamada1_agendada', 'llamada1_hecha', 'diagnostico_agendado', 'diagnostico_hecho')`),
   ]);
   const tasa = diagnosticados > 0 ? ganados / diagnosticados : null;
   const necesarios = tasa ? Math.ceil((META.cierresNecesariosMes / tasa / SEMANAS_POR_MES) * 10) / 10 : null;
@@ -116,6 +123,13 @@ export async function hoy(actor: Actor, opciones: { dia?: string | null; ahora?:
   const sinHora = puede("agenda:leer") ? (await citasSinHora(200)).length : null;
   const tareas = puede("tareas:leer") ? await listarTareas({ estado: "abierta", venceAntes: hasta.toISOString(), limite: 100 }) : null;
   const vencidas = puede("ventas:leer") ? await listarOportunidades({ abiertas: true, vencenAntes: ahora.toISOString(), limite: 100 }) : null;
+  let enfriandose: Tarjeta[] | null = null;
+  if (puede("ventas:leer")) {
+    const cols = tableroVenta(await listarOportunidades({ abiertas: true, limite: 1000 }), ahora);
+    if (puede("proyectos:leer")) cols.push(...(await tableroClientes(actor, ahora)));
+    enfriandose = cols.flatMap((c) => c.tarjetas).filter((x) => x.frio !== "al_dia")
+      .sort((x, y) => (y.limite ? y.dias / y.limite : 0) - (x.limite ? x.dias / x.limite : 0));
+  }
   let aprobaciones: Hoy["aprobaciones"] = null;
   if (puede("aprobaciones:leer")) {
     const total = await contar(sql`SELECT COUNT(*) AS n FROM crm_aprobaciones WHERE estado = 'pendiente'`);
@@ -132,5 +146,5 @@ export async function hoy(actor: Actor, opciones: { dia?: string | null; ahora?:
     };
   }
 
-  return { dia, ahora: ahora.toISOString(), citas, citas_sin_hora: sinHora, tareas, oportunidades_vencidas: vencidas, aprobaciones, embudo: e, finanzas };
+  return { dia, ahora: ahora.toISOString(), citas, citas_sin_hora: sinHora, tareas, oportunidades_vencidas: vencidas, enfriandose, aprobaciones, embudo: e, finanzas };
 }

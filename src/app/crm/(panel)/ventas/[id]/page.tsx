@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listarAuditoria } from "@/lib/crm/auditoria";
 import { listarContratos } from "@/lib/crm/contratos";
-import { NOMBRE_ETAPA, type Etapa } from "@/lib/crm/etapas";
+import { type Etapa, nombreEtapa } from "@/lib/crm/etapas";
 import { cuando, fecha, fechaHora, paraInputFecha, plata } from "@/lib/crm/formato";
 import { notasDe } from "@/lib/crm/notas";
 import { historialDe, oportunidadPorId } from "@/lib/crm/oportunidades";
@@ -112,7 +112,7 @@ export default async function OportunidadPagina({ params }: { params: Promise<{ 
             <ol className="bloque flex flex-col divide-y divide-[var(--linea)]">
               {historial.map((h, i) => (
                 <li key={i} className="px-4 py-2.5 text-[14px]">
-                  <span className="font-medium">{h.de ? `${NOMBRE_ETAPA[h.de as Etapa] ?? h.de} → ` : "Nace en "}{NOMBRE_ETAPA[h.a as Etapa] ?? h.a}</span>
+                  <span className="font-medium">{h.de ? `${nombreEtapa(h.de)} → ` : "Nace en "}{nombreEtapa(h.a)}</span>
                   <span className="nota block">{fechaHora(h.at)} · {h.usuario ?? "sistema"}</span>
                 </li>
               ))}

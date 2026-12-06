@@ -1,7 +1,7 @@
 import { sql } from "@/lib/db";
 import { type Actor, ErrorCrm } from "../actor";
 import { type Aprobacion, registrarEjecutor, solicitar } from "../aprobaciones";
-import { ETAPAS, esEtapa, type Etapa, NOMBRE_ETAPA, problemaDeCambio } from "../etapas";
+import { ETAPAS, esEtapa, type Etapa, NOMBRE_ETAPA, nombreEtapa, normalizarEtapa, problemaDeCambio } from "../etapas";
 import { exigir } from "../guardia";
 import { agregarNota, type Nota } from "../notas";
 import { moverEtapa, type Oportunidad, oportunidadPorId } from "../oportunidades";
@@ -65,7 +65,7 @@ export async function resumirLlamada(actor: Actor, d: { oportunidadId?: number |
   const nota = await agregarNota(agente, o ? { entidad: "oportunidad", entidadId: o.id, tipo: "resumen_llamada", cuerpo } : { entidad: "cita", entidadId: d.citaId!, tipo: "resumen_llamada", cuerpo });
   if (!o) return { nota, propuesta: null, aprobacion: null, problema: null };
 
-  const etapa = textoDe(m.etapa, 30);
+  const etapa = normalizarEtapa(textoDe(m.etapa, 30));
   const propuesta: Propuesta = {
     etapa: esEtapa(etapa) ? etapa : (o.etapa as Etapa),
     proximo_paso: textoDe(m.proximo_paso, 300),
@@ -76,7 +76,7 @@ export async function resumirLlamada(actor: Actor, d: { oportunidadId?: number |
   const p = problemaDeCambio({ a: propuesta.etapa, proximoPaso: propuesta.proximo_paso, proximoPasoAt: propuesta.proximo_paso_at, motivoPerdida: propuesta.motivo_perdida });
   if (p) return { nota, propuesta, aprobacion: null, problema: p.mensaje };
 
-  const nombre = (e: string) => (esEtapa(e) ? NOMBRE_ETAPA[e] : e);
+  const nombre = nombreEtapa;
   const cambio = propuesta.etapa !== o.etapa ? `${nombre(o.etapa)} → ${nombre(propuesta.etapa)}` : `Sigue en ${nombre(o.etapa)}`;
   const vista = [
     `${o.titulo}: ${cambio}.`,
@@ -98,7 +98,8 @@ registrarEjecutor("mover_etapa", async (payload, aprobador) => {
   const id = Number(payload.oportunidad_id);
   const o = Number.isInteger(id) ? await oportunidadPorId(id) : null;
   if (!o) throw new ErrorCrm(404, "no_existe", `No hay oportunidad ${payload.oportunidad_id}.`);
-  if (typeof payload.de === "string" && payload.de !== o.etapa) {
+  // Una aprobación pedida antes del 6-dic-2026 trae las etapas de antes: se comparan ya traducidas.
+  if (typeof payload.de === "string" && normalizarEtapa(payload.de) !== o.etapa) {
     throw new ErrorCrm(409, "cambio_concurrente", `La oportunidad pasó a ${o.etapa} después de la propuesta; revísala a mano.`);
   }
   const s = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);

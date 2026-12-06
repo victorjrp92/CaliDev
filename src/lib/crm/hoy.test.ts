@@ -81,7 +81,7 @@ test("embudo: un paso a calificado esta semana suma uno", async () => {
   const { usuario } = await crearUsuario(null, { nombre: "Dueño emb", correo: `dueno-emb+${s}@prueba.dev`, tipo: "humano", rol: "dueno" });
   const v: Actor = { usuario, origen: "ui", alcances: null, claveId: null };
   const o = await crearOportunidad(v, { titulo: "Embudo", proximoPaso: "Calificar", proximoPasoAt: "2027-03-01" });
-  await moverEtapa(v, o.id, { a: "calificado" });
+  await moverEtapa(v, o.id, { a: "con_correo" });
   const despues = await embudo();
   assert.equal(despues.calificados, antes.calificados + 1);
   assert.equal(despues.meta.ingresoMesCop, 20_000_000);

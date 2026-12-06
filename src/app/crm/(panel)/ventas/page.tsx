@@ -1,61 +1,109 @@
 import type { Metadata } from "next";
-import { ETAPAS_ABIERTAS, ETAPAS_CERRADAS, NOMBRE_ETAPA } from "@/lib/crm/etapas";
-import { paraInputFecha, plata } from "@/lib/crm/formato";
+import { type Etapa, ETAPAS_ABIERTAS, ETAPAS_CERRADAS, NOMBRE_ETAPA } from "@/lib/crm/etapas";
+import { paraInputFecha } from "@/lib/crm/formato";
 import { listarOportunidades } from "@/lib/crm/oportunidades";
 import { actorDePagina, tiene } from "@/lib/crm/pagina";
 import { buscarPersonas } from "@/lib/crm/personas";
+import { type Columna, frias, tableroClientes, tableroVenta } from "@/lib/crm/tablero";
 import { BarraSeccion } from "../barra-seccion";
 import { Cuerpo } from "../cuerpo";
 import { Seccion } from "../seccion";
 import { SinPermiso } from "../sin-permiso";
 import { Vacio } from "../vacio";
-import { ColumnaEtapa } from "./columna-etapa";
 import { FilaOportunidad } from "./fila-oportunidad";
 import { NuevaOportunidad } from "./nueva-oportunidad";
+import { PanelCaso } from "./panel-caso";
+import { Tablero } from "./tablero";
 
 export const metadata: Metadata = { title: "Ventas" };
 
-type Props = { searchParams: Promise<{ vista?: string; nueva?: string; persona?: string }> };
+type Vista = "venta" | "clientes" | "lista" | "cerradas";
+type Props = { searchParams: Promise<{ vista?: string; nueva?: string; persona?: string; frio?: string; caso?: string }> };
 
 const t = (v: string | Date | null) => (v ? new Date(v).getTime() : Number.POSITIVE_INFINITY);
+const VISTAS: Vista[] = ["venta", "clientes", "lista", "cerradas"];
 
-/** Pipeline: las abiertas por etapa, de izquierda a derecha; la lista por próximo paso; las cerradas aparte. */
+/** La dirección de una vista conservando el filtro de frío; `caso` abre el panel lateral. */
+function enlace(v: Vista, o: { frio?: boolean; caso?: number; nueva?: boolean } = {}) {
+  const q = new URLSearchParams();
+  if (v !== "venta") q.set("vista", v);
+  if (o.frio) q.set("frio", "1");
+  if (o.caso) q.set("caso", String(o.caso));
+  if (o.nueva) q.set("nueva", "1");
+  const s = q.toString();
+  return s ? `/crm/ventas?${s}` : "/crm/ventas";
+}
+
+const soloFrias = (cols: Columna[]): Columna[] => cols.map((c) => ({ ...c, tarjetas: c.tarjetas.filter((x) => x.frio !== "al_dia") }));
+
+/**
+ * Ventas en dos tableros (6-dic-2026): Venta, por etapa de las llamadas, y
+ * Clientes, por etapa después de ganar. Cada columna trae su estrategia y su
+ * límite de días; arriba, lo más atrasado. Una tarjeta abre el caso en un
+ * panel lateral. Lista ordena por próximo paso; Cerradas, ganadas, perdidas y en pausa.
+ */
 export default async function Ventas({ searchParams }: Props) {
   const a = await actorDePagina();
   if (!tiene(a, "ventas:leer")) return <><BarraSeccion titulo="Ventas" /><Cuerpo><SinPermiso que="las ventas" /></Cuerpo></>;
   const sp = await searchParams;
-  const vista = sp.vista === "cerradas" || sp.vista === "lista" ? sp.vista : "pipeline";
+  const vista: Vista = VISTAS.includes(sp.vista as Vista) ? (sp.vista as Vista) : "venta";
+  const frio = sp.frio === "1";
+  const caso = Number(sp.caso) || null;
   const ahora = new Date();
   const escribir = tiene(a, "ventas:escribir");
-  const todas = await listarOportunidades({ limite: 1000 });
-  const personaInicial = Number(sp.persona) || null;
-  const abierta = sp.nueva === "1" || !!personaInicial;
-  const personas = escribir && abierta && tiene(a, "contactos:leer") ? await buscarPersonas(null, 200) : [];
+  const verClientes = tiene(a, "proyectos:leer");
 
+  const todas = await listarOportunidades({ limite: 1000 });
   const abiertas = todas.filter((o) => ETAPAS_ABIERTAS.includes(o.etapa));
   const fin = todas.filter((o) => ETAPAS_CERRADAS.includes(o.etapa));
-  const enJuego = abiertas.filter((o) => o.moneda === "COP").reduce((s, o) => s + Number(o.valor_arranque ?? 0), 0);
-  const href = (v: string) => (v === "pipeline" ? "/crm/ventas" : `/crm/ventas?vista=${v}`);
+  const venta = tableroVenta(abiertas, ahora);
+  const clientes = verClientes && vista === "clientes" ? await tableroClientes(a, ahora) : null;
+  const tablero = vista === "clientes" ? clientes : vista === "venta" ? venta : null;
+  const tarjetaAbierta = caso && tablero ? tablero.flatMap((c) => c.tarjetas).find((x) => x.id === caso) ?? null : null;
+  const oportunidadAbierta = tarjetaAbierta && vista === "venta" ? abiertas.find((o) => o.id === caso) ?? null : null;
+
+  const personaInicial = Number(sp.persona) || null;
+  const nueva = sp.nueva === "1" || !!personaInicial;
+  const personas = escribir && nueva && tiene(a, "contactos:leer") ? await buscarPersonas(null, 200) : [];
+  const nFrias = tablero ? frias(tablero) : 0;
 
   return (
     <>
       <BarraSeccion
-        titulo="Ventas"
-        subtitulo={`${abiertas.length} abiertas${enJuego > 0 ? ` · ${plata(enJuego)} de arranque cotizado` : ""}`}
+        titulo={vista === "clientes" ? "Clientes" : "Ventas"}
+        subtitulo={tablero ? (
+          <span>
+            {vista === "clientes" ? `${tablero.reduce((n, c) => n + c.tarjetas.length, 0)} clientes` : `${abiertas.length} en venta`}
+            {nFrias > 0 && <> · <span className="font-semibold text-[var(--aviso)]">{nFrias} {nFrias === 1 ? "se está enfriando" : "se están enfriando"}</span></>}
+          </span>
+        ) : vista === "cerradas" ? "Ganadas, perdidas con su motivo y en pausa" : `${abiertas.length} abiertas, por próximo paso`}
         segmentos={[
-          { href: href("pipeline"), etiqueta: "Pipeline", activo: vista === "pipeline" },
-          { href: href("lista"), etiqueta: "Lista", cuenta: abiertas.length, activo: vista === "lista" },
-          { href: href("cerradas"), etiqueta: "Cerradas", cuenta: fin.length, activo: vista === "cerradas" },
+          { href: enlace("venta", { frio }), etiqueta: "Venta", cuenta: abiertas.length, activo: vista === "venta" },
+          ...(verClientes ? [{ href: enlace("clientes", { frio }), etiqueta: "Clientes", activo: vista === "clientes" }] : []),
+          { href: enlace("lista"), etiqueta: "Lista", activo: vista === "lista" },
+          { href: enlace("cerradas"), etiqueta: "Cerradas", cuenta: fin.length, activo: vista === "cerradas" },
         ]}
-        accion={escribir ? { href: `${href(vista)}${vista === "pipeline" ? "?" : "&"}nueva=1`, etiqueta: "Nueva oportunidad" } : undefined}
+        accion={escribir && vista !== "clientes" ? { href: enlace(vista, { frio, nueva: true }), etiqueta: "Nueva oportunidad" } : undefined}
       />
       <Cuerpo>
-        {escribir && abierta && (
+        {escribir && nueva && (
           <NuevaOportunidad personas={personas.map((p) => ({ id: p.id, nombre: p.nombre, empresa: p.empresa }))} personaInicial={personaInicial}
             fechaInicial={paraInputFecha(new Date(ahora.getTime() + 2 * 864e5))} precio={tiene(a, "precio:fijar")} abierta />
         )}
 
-        {vista === "cerradas" ? (
+        {tablero ? (
+          <>
+            <div className="flex flex-wrap items-center gap-3">
+              <a href={enlace(vista, { frio: !frio })} className="boton-chico chip-filtro" aria-current={frio ? "page" : undefined}>Solo los que se enfrían</a>
+              <p className="nota">
+                {vista === "clientes"
+                  ? "Las etapas salen solas del arranque y del uso diario que reporta cada instalación."
+                  : "Cada columna trae su estrategia y su límite de días. Arriba, lo más atrasado."}
+              </p>
+            </div>
+            <Tablero columnas={frio ? soloFrias(tablero) : tablero} hrefCaso={(id) => enlace(vista, { frio, caso: id })} abierta={tarjetaAbierta?.id ?? null} />
+          </>
+        ) : vista === "cerradas" ? (
           <div className="grid gap-6 lg:grid-cols-3">
             {ETAPAS_CERRADAS.map((e) => {
               const ops = fin.filter((o) => o.etapa === e);
@@ -66,20 +114,17 @@ export default async function Ventas({ searchParams }: Props) {
               );
             })}
           </div>
-        ) : vista === "lista" ? (
-          abiertas.length ? (
-            <div className="bloque divide-y divide-[var(--linea)]">
-              {[...abiertas].sort((x, y) => t(x.proximo_paso_at) - t(y.proximo_paso_at)).map((o) => <FilaOportunidad key={o.id} o={o} ahora={ahora} />)}
-            </div>
-          ) : <Vacio>No hay oportunidades abiertas.</Vacio>
-        ) : (
-          <div className="-mx-4 overflow-x-auto px-4 pb-2 md:-mx-7 md:px-7">
-            <div className="flex flex-col gap-3 md:flex-row md:items-start">
-              {ETAPAS_ABIERTAS.map((e) => <ColumnaEtapa key={e} etapa={e} ops={abiertas.filter((o) => o.etapa === e)} ahora={ahora} />)}
-            </div>
+        ) : abiertas.length ? (
+          <div className="bloque divide-y divide-[var(--linea)]">
+            {[...abiertas].sort((x, y) => t(x.proximo_paso_at) - t(y.proximo_paso_at)).map((o) => <FilaOportunidad key={o.id} o={o} ahora={ahora} />)}
           </div>
-        )}
+        ) : <Vacio>No hay oportunidades abiertas.</Vacio>}
       </Cuerpo>
+
+      {tarjetaAbierta && (
+        <PanelCaso t={tarjetaAbierta} cerrar={enlace(vista, { frio })}
+          mover={escribir && oportunidadAbierta ? { etapa: oportunidadAbierta.etapa as Etapa, paso: oportunidadAbierta.proximo_paso, fecha: paraInputFecha(oportunidadAbierta.proximo_paso_at), puedeGanar: tiene(a, "oportunidad:ganar") } : null} />
+      )}
     </>
   );
 }

@@ -75,10 +75,10 @@ test("el backfill corre dos veces sin duplicar y solo avanza", async () => {
   assert.deepEqual(refsAna.rows.map((x) => x.tabla), ["citas", "clave", "contactos", "leads"]);
 
   const [a] = await oportunidadDe(correo("ana"));
-  assert.equal(a.etapa, "diagnostico_agendado");
+  assert.equal(a.etapa, "llamada1_agendada");
   assert.equal(new Date(a.proximo_paso_at!).toISOString(), inicioA.toISOString(), "el próximo paso es la hora de la cita");
   const [b] = await oportunidadDe(`wa:${wa}`);
-  assert.equal(b.etapa, "lead");
+  assert.equal(b.etapa, "nuevo", "solo WhatsApp, sin correo");
   const [c] = await oportunidadDe(correo("caro"));
   assert.equal(c.etapa, "perdido");
   assert.ok(c.motivo_perdida);
@@ -91,15 +91,15 @@ test("el backfill corre dos veces sin duplicar y solo avanza", async () => {
   // E: llega como lead y después reserva → el backfill la avanza y deja historial.
   await lead("Eva Prueba", correo("eva"), `57313${s.slice(-7)}`);
   await sincronizar(null);
-  assert.equal((await oportunidadDe(correo("eva")))[0].etapa, "lead");
+  assert.equal((await oportunidadDe(correo("eva")))[0].etapa, "con_correo", "llenó el formulario: ya tenemos su correo");
   const citaE = await crearCita("Eva Prueba", correo("eva"), []);
   await reservar(citaE, horaFutura());
   const r3 = await sincronizar(null);
   assert.equal(r3.avances, 1);
   const [e] = await oportunidadDe(correo("eva"));
-  assert.equal(e.etapa, "diagnostico_agendado");
+  assert.equal(e.etapa, "llamada1_agendada");
   const hist = await sql<{ de: string | null; a: string }>`SELECT de, a FROM crm_etapas_historial WHERE oportunidad_id = ${e.id} ORDER BY id`;
-  assert.deepEqual(hist.rows.map((h) => [h.de, h.a]), [[null, "lead"], ["lead", "diagnostico_agendado"]]);
+  assert.deepEqual(hist.rows.map((h) => [h.de, h.a]), [[null, "con_correo"], ["con_correo", "llamada1_agendada"]]);
 
   // Toda escritura deja auditoría, con origen sistema.
   const aud = await sql<{ accion: string; origen: string }>`SELECT accion, origen FROM crm_auditoria WHERE entidad = 'oportunidad' AND entidad_id = ${String(e.id)} ORDER BY id`;

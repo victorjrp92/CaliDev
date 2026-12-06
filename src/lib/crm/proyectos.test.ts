@@ -41,7 +41,7 @@ test("ganar crea el proyecto con su arranque, una sola vez", async () => {
   assert.match(pr.arranque!.enlace, /\/arranque\/[a-f0-9]{32}$/);
 
   // Volver a ganarla no duplica ni el proyecto ni el arranque.
-  await moverEtapa(dueno, o.id, { a: "negociacion", proximoPaso: "Revisar", proximoPasoAt: "2027-02-02" });
+  await moverEtapa(dueno, o.id, { a: "propuesta", proximoPaso: "Revisar", proximoPasoAt: "2027-02-02" });
   await moverEtapa(dueno, o.id, { a: "ganado" });
   const otra = await listarProyectos(dueno, { estado: "todos", empresaId: p.empresa_id });
   assert.equal(otra.length, 1);

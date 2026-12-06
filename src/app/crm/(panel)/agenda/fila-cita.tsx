@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CitaAgenda } from "@/lib/crm/agenda";
-import { type Etapa, NOMBRE_ETAPA } from "@/lib/crm/etapas";
+import { nombreEtapa } from "@/lib/crm/etapas";
 import { hora } from "@/lib/crm/formato";
 
 export const NOMBRE_TIPO_CITA = { primera: "1.ª cita", segunda: "2.ª cita", sesion: "Sesión" } as const;
@@ -8,7 +8,7 @@ export const NOMBRE_TIPO_CITA = { primera: "1.ª cita", segunda: "2.ª cita", se
 /** Una cita: hora, persona, tipo y etapa, y si ya tiene brief (el agente lo escribe 24 h antes). */
 export function FilaCita({ c }: { c: CitaAgenda }) {
   const destino = c.oportunidad_id ? `/crm/ventas/${c.oportunidad_id}` : c.persona_id ? `/crm/contactos/${c.persona_id}` : null;
-  const contexto = [NOMBRE_TIPO_CITA[c.tipo], c.etapa ? `etapa ${NOMBRE_ETAPA[c.etapa as Etapa] ?? c.etapa}` : null, c.correo].filter(Boolean).join(" · ");
+  const contexto = [NOMBRE_TIPO_CITA[c.tipo], c.etapa ? `etapa ${nombreEtapa(c.etapa)}` : null, c.correo].filter(Boolean).join(" · ");
   const cuerpo = (
     <>
       <span className="hora">{hora(c.inicio)}</span>

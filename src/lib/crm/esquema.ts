@@ -23,6 +23,26 @@ export function asegurarEsquema() {
   return listo;
 }
 
+/**
+ * Etapas del 6-dic-2026 (etapas.ts): la etapa actual pasa al nombre nuevo; el
+ * historial NO se reescribe, así que lo de antes se puede reconstruir. Un «lead»
+ * del que ya tenemos correo entra como «con correo». Repetible: tras la primera
+ * vez no encuentra filas viejas. Exportada para probarla sin el candado de
+ * `asegurarEsquema`.
+ */
+export async function migrarEtapas() {
+  const r = await sql`
+    UPDATE crm_oportunidades o SET etapa = CASE o.etapa
+        WHEN 'lead' THEN CASE WHEN EXISTS (SELECT 1 FROM crm_personas p WHERE p.id = o.persona_id AND p.correo IS NOT NULL) THEN 'con_correo' ELSE 'nuevo' END
+        WHEN 'calificado' THEN 'con_correo'
+        WHEN 'diagnostico_agendado' THEN 'llamada1_agendada'
+        WHEN 'diagnostico_hecho' THEN 'llamada1_hecha'
+        WHEN 'negociacion' THEN 'propuesta'
+      END
+    WHERE o.etapa IN ('lead', 'calificado', 'diagnostico_agendado', 'diagnostico_hecho', 'negociacion')`;
+  return r.rowCount;
+}
+
 async function crear() {
   await sql`
     CREATE TABLE IF NOT EXISTS crm_usuarios (
@@ -162,6 +182,7 @@ async function crear() {
       at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`;
   await sql`CREATE INDEX IF NOT EXISTS crm_etapas_historial_a ON crm_etapas_historial (a, at)`;
+  await migrarEtapas();
 
   await sql`
     CREATE TABLE IF NOT EXISTS crm_tareas (
@@ -424,6 +445,24 @@ async function proyectos() {
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS crm_proyectos_oportunidad ON crm_proyectos (oportunidad_id) WHERE oportunidad_id IS NOT NULL`;
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS crm_proyectos_arranque ON crm_proyectos (arranque_id) WHERE arranque_id IS NOT NULL`;
   await sql`CREATE INDEX IF NOT EXISTS crm_proyectos_estado ON crm_proyectos (estado, updated_at)`;
+  // Cuándo cambió el estado, para contar días en cada etapa del cliente (updated_at
+  // se mueve con cada incidencia). Los de antes cuentan desde que se crearon.
+  await sql`ALTER TABLE crm_proyectos ADD COLUMN IF NOT EXISTS estado_at TIMESTAMPTZ`;
+  await sql`ALTER TABLE crm_proyectos ALTER COLUMN estado_at SET DEFAULT NOW()`;
+  await sql`UPDATE crm_proyectos SET estado_at = created_at WHERE estado_at IS NULL`;
+
+  // Uso diario que reporta cada instalación (6-dic-2026): de aquí salen «entregado
+  // sin uso», «activo» y «en riesgo». Un día se reporta una vez; repetirlo lo corrige.
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_uso_diario (
+      proyecto_id INT NOT NULL REFERENCES crm_proyectos(id),
+      dia DATE NOT NULL,
+      sesiones INT NOT NULL CHECK (sesiones >= 0),
+      usuarios INT CHECK (usuarios >= 0),
+      registros INT CHECK (registros >= 0),
+      reportado_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (proyecto_id, dia)
+    )`;
 
   await sql`
     CREATE TABLE IF NOT EXISTS crm_incidencias (

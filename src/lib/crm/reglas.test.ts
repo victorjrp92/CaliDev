@@ -41,7 +41,7 @@ test("reglas de oportunidades y aprobaciones", async () => {
 
   // Dos movimientos a la vez: el historial nunca miente (cada fila parte de donde quedó la anterior).
   const r = await Promise.allSettled([
-    moverEtapa(karen, o.id, { a: "diagnostico_agendado", proximoPasoAt: "2027-02-02" }),
+    moverEtapa(karen, o.id, { a: "llamada1_agendada", proximoPasoAt: "2027-02-02" }),
     moverEtapa(agente, o.id, { a: "propuesta", proximoPasoAt: "2027-02-03" }),
   ]);
   for (const x of r) if (x.status === "rejected") assert.ok(codigo(409, "cambio_concurrente")(x.reason), String(x.reason));

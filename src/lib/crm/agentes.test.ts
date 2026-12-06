@@ -42,7 +42,7 @@ usarModelo(async (p) => {
       faltantes: ["el número de sedes"],
     };
   }
-  return { resumen: "Usan Excel para la nómina; quieren propuesta.", etapa: "diagnostico_hecho", proximo_paso: "Enviar propuesta", proximo_paso_at: "2033-07-01", motivo_perdida: null };
+  return { resumen: "Usan Excel para la nómina; quieren propuesta.", etapa: "llamada1_hecha", proximo_paso: "Enviar propuesta", proximo_paso_at: "2033-07-01", motivo_perdida: null };
 });
 const consultas: string[] = [];
 usarCroma(async (nit) => {
@@ -133,7 +133,7 @@ test("agentes: preparación, resumen y cobros pasan por Aprobaciones", async () 
   assert.match(brief4.cuerpo, /Producto que encaja: Sin sugerencia/);
 
   // ── Resumen ─────────────────────────────────────────────────
-  const op = await crearOportunidad(yo, { titulo: `Aseo Datos ${s}`, personaId: p2.id, empresaId: p2.empresa_id, etapa: "diagnostico_agendado", proximoPaso: "Llamada", proximoPasoAt: "2033-06-01" });
+  const op = await crearOportunidad(yo, { titulo: `Aseo Datos ${s}`, personaId: p2.id, empresaId: p2.empresa_id, etapa: "llamada1_agendada", proximoPaso: "Llamada", proximoPasoAt: "2033-06-01" });
   await assert.rejects(resumirLlamada(yo, { oportunidadId: op.id, notas: "corto" }), estadoErr(400));
   const res = await resumirLlamada(yo, { citaId: c2.id, notas: "Tienen 40 operarias, la nómina va en Excel y quieren propuesta esta semana." });
   assert.equal(res.nota.tipo, "resumen_llamada");
@@ -143,14 +143,14 @@ test("agentes: preparación, resumen y cobros pasan por Aprobaciones", async () 
   assert.ok(res.aprobacion, res.problema ?? "sin aprobación");
   assert.equal(res.aprobacion.estado, "pendiente");
   assert.equal(res.aprobacion.tipo, "mover_etapa");
-  assert.equal((await oportunidadPorId(op.id))!.etapa, "diagnostico_agendado", "proponer no mueve nada");
+  assert.equal((await oportunidadPorId(op.id))!.etapa, "llamada1_agendada", "proponer no mueve nada");
 
   const agenteResumen = await actorDeAgente("resumen");
   await assert.rejects(decidir(agenteResumen, res.aprobacion.id, { decision: "aprobar" }), estadoErr(403));
   const hecha = await decidir(yo, res.aprobacion.id, { decision: "aprobar" });
   assert.equal(hecha.estado, "ejecutada", JSON.stringify(hecha.resultado));
   const movida = (await oportunidadPorId(op.id))!;
-  assert.equal(movida.etapa, "diagnostico_hecho");
+  assert.equal(movida.etapa, "llamada1_hecha");
   assert.equal(movida.proximo_paso, "Enviar propuesta");
 
   // Propuesta vieja: alguien movió la oportunidad antes de aprobar → fallida, no se pisa.

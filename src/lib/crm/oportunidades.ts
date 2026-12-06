@@ -1,7 +1,7 @@
 import { sql } from "@/lib/db";
 import { type Actor, ErrorCrm } from "./actor";
 import { auditar } from "./auditoria";
-import { type Etapa, ETAPAS_ABIERTAS, esEtapa, estaAbierta, problemaDeCambio } from "./etapas";
+import { type Etapa, ETAPAS_ABIERTAS, esEtapa, estaAbierta, normalizarEtapa, problemaDeCambio } from "./etapas";
 import { exigir } from "./guardia";
 
 /**
@@ -30,13 +30,19 @@ export type Oportunidad = {
   motivo_perdida: string | null;
   origen: string | null;
   clave_legado: string | null;
+  /** De la persona: para el mensaje sugerido y para saber si ya tenemos su correo. */
+  correo: string | null;
+  whatsapp: string | null;
+  /** Cuándo entró a la etapa actual: el último cambio del historial (la migración del 6-dic no deja filas). */
+  etapa_desde: string | null;
   created_at: string;
   updated_at: string;
 };
 
 export async function oportunidadPorId(id: number): Promise<Oportunidad | null> {
   const r = await sql<Oportunidad>`
-    SELECT o.*, e.nombre AS empresa, p.nombre AS persona, u.nombre AS responsable
+    SELECT o.*, e.nombre AS empresa, p.nombre AS persona, u.nombre AS responsable, p.correo AS correo, p.whatsapp AS whatsapp,
+      (SELECT max(h.at) FROM crm_etapas_historial h WHERE h.oportunidad_id = o.id) AS etapa_desde
     FROM crm_oportunidades o LEFT JOIN crm_empresas e ON e.id = o.empresa_id
     LEFT JOIN crm_personas p ON p.id = o.persona_id LEFT JOIN crm_usuarios u ON u.id = o.responsable_id
     WHERE o.id = ${id}`;
@@ -44,10 +50,12 @@ export async function oportunidadPorId(id: number): Promise<Oportunidad | null> 
 }
 
 export async function listarOportunidades(f: { etapa?: string | null; abiertas?: boolean; personaId?: number | null; vencenAntes?: string | null; limite?: number } = {}): Promise<Oportunidad[]> {
+  f = { ...f, etapa: f.etapa ? String(normalizarEtapa(f.etapa)) : f.etapa };
   if (f.etapa && !esEtapa(f.etapa)) throw new ErrorCrm(400, "campo_invalido", "Etapa desconocida.", "etapa");
   const lim = Math.min(Math.max(f.limite ?? 500, 1), 1000);
   const r = await sql<Oportunidad>`
-    SELECT o.*, e.nombre AS empresa, p.nombre AS persona, u.nombre AS responsable
+    SELECT o.*, e.nombre AS empresa, p.nombre AS persona, u.nombre AS responsable, p.correo AS correo, p.whatsapp AS whatsapp,
+      (SELECT max(h.at) FROM crm_etapas_historial h WHERE h.oportunidad_id = o.id) AS etapa_desde
     FROM crm_oportunidades o LEFT JOIN crm_empresas e ON e.id = o.empresa_id
     LEFT JOIN crm_personas p ON p.id = o.persona_id LEFT JOIN crm_usuarios u ON u.id = o.responsable_id
     WHERE (${f.etapa ?? null}::text IS NULL OR o.etapa = ${f.etapa ?? null})
@@ -93,7 +101,7 @@ export type NuevaOportunidad = {
 export async function crearOportunidad(actor: Actor | null, d: NuevaOportunidad): Promise<Oportunidad> {
   const titulo = d.titulo?.trim();
   if (!titulo) throw new ErrorCrm(400, "campo_requerido", "La oportunidad necesita un título (p. ej. «ServiNomic para Limpia Express»).", "titulo");
-  const etapa = (d.etapa ?? "lead") as Etapa;
+  const etapa = normalizarEtapa(d.etapa ?? "nuevo") as Etapa;
   const at = fechaPaso(d.proximoPasoAt);
   const motivo = etapa === "perdido" ? d.motivoPerdida?.trim() || null : null;
   const problema = problemaDeCambio({ a: etapa, proximoPaso: d.proximoPaso, proximoPasoAt: at, motivoPerdida: motivo });
@@ -131,7 +139,7 @@ export type Movimiento = { a: string; proximoPaso?: string | null; proximoPasoAt
 export async function moverEtapa(actor: Actor | null, id: number, m: Movimiento): Promise<Oportunidad> {
   const antes = await oportunidadPorId(id);
   if (!antes) throw new ErrorCrm(404, "no_existe", `No hay oportunidad ${id}.`);
-  const a = m.a as Etapa;
+  const a = normalizarEtapa(m.a) as Etapa;
   const abierta = esEtapa(a) && estaAbierta(a);
   // Si no manda próximo paso al moverla entre abiertas, se conserva el que tenía.
   const paso = abierta ? (m.proximoPaso?.trim() || antes.proximo_paso) : (m.proximoPaso?.trim() || null);

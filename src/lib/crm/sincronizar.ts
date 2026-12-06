@@ -87,7 +87,7 @@ async function deLeadsYCitas(actor: Actor | null, r: Resumen, ahora: number) {
       for (const id of leadsDe.get(p.clave) ?? []) if (await enlazar(personaId, "leads", id)) r.enlaces++;
       for (const id of citasDe.get(p.clave) ?? []) if (await enlazar(personaId, "citas", id)) r.enlaces++;
 
-      const propuesta: Etapa = etapaDesdeLegado(p.etapa);
+      const propuesta: Etapa = etapaDesdeLegado(p.etapa, { tieneCorreo: !!p.correo });
       const previa = await sql<{ id: number; etapa: Etapa }>`SELECT id, etapa FROM crm_oportunidades WHERE clave_legado = ${p.clave}`;
       const o = previa.rows[0];
       if (!o) {

@@ -9,7 +9,7 @@ export const AYUDA = [
   "calidev oportunidad ver <id>",
   'calidev oportunidad mover <id> <etapa> [--paso "…" --fecha AAAA-MM-DD] [--motivo "…"]',
   'calidev oportunidad proximo-paso <id> "<qué>" --fecha AAAA-MM-DD',
-  "  etapas: lead calificado diagnostico_agendado diagnostico_hecho propuesta negociacion ganado perdido pausa",
+  "  etapas: nuevo con_correo llamada1_agendada llamada1_hecha llamada2_agendada llamada2_hecha propuesta ganado perdido pausa",
 ].join("\n");
 
 type Oportunidad = {

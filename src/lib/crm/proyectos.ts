@@ -49,6 +49,8 @@ export type Proyecto = {
   responsable_id: number | null;
   responsable: string | null;
   estado: EstadoProyecto;
+  /** Cuándo pasó al estado actual. */
+  estado_at: string | null;
   instancia_url: string | null;
   notas: string | null;
   creado_por: number | null;
@@ -131,7 +133,7 @@ async function filas(ids: number[]): Promise<Proyecto[]> {
   const r = await sql<Fila>`
     SELECT p.id, p.nombre, p.empresa_id, e.nombre AS empresa, p.persona_id, pe.nombre AS persona, p.oportunidad_id,
       p.producto_id, pr.nombre AS producto, p.suscripcion_id, p.arranque_id, p.responsable_id, u.nombre AS responsable,
-      p.estado, p.instancia_url, p.notas, p.creado_por, p.created_at, p.updated_at,
+      p.estado, p.estado_at, p.instancia_url, p.notas, p.creado_por, p.created_at, p.updated_at,
       (SELECT count(*)::int FROM crm_incidencias i WHERE i.proyecto_id = p.id AND i.estado = 'abierta') AS incidencias_abiertas
     FROM crm_proyectos p
     LEFT JOIN crm_empresas e ON e.id = p.empresa_id
@@ -298,7 +300,7 @@ export async function editarProyecto(actor: Actor, id: number, d: Record<string,
 
   await sql`
     UPDATE crm_proyectos SET nombre = ${nombre}, estado = ${estado}, responsable_id = ${responsable}, instancia_url = ${instancia},
-      notas = ${notas}, updated_at = NOW()
+      notas = ${notas}, estado_at = CASE WHEN estado = ${estado} THEN estado_at ELSE NOW() END, updated_at = NOW()
     WHERE id = ${id}`;
   if (d.arranque_id) await enlazarArranque(id, d.arranque_id);
   else if (plantilla) await nuevoArranque(id, plantilla, antes.persona ?? nombre, antes.empresa);
