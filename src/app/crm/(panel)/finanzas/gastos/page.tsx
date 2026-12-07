@@ -4,29 +4,32 @@ import { limitesMes } from "@/lib/crm/finanzas";
 import { plata } from "@/lib/crm/formato";
 import { listarGastos } from "@/lib/crm/gastos";
 import { actorDePagina, tiene } from "@/lib/crm/pagina";
+import { ponerAlDia } from "@/lib/crm/recurrentes";
 import { Cuerpo } from "../../cuerpo";
 import { SinPermiso } from "../../sin-permiso";
 import { Vacio } from "../../vacio";
 import { BarraFinanzas } from "../barra-finanzas";
+import { ChipsFiltro } from "../chips-filtro";
 import { empresasDeSuscripciones } from "../empresas-de-suscripciones";
-import { fechaDia, mesActual, mesValido } from "../fechas";
-import { SelectorMes } from "../selector-mes";
-import { BorrarGasto } from "./borrar-gasto";
-import { NuevoGasto } from "./nuevo-gasto";
+import { mesActual, mesValido } from "../fechas";
+import { VistaFijos } from "./vista-fijos";
+import { VistaMes } from "./vista-mes";
 
 export const metadata: Metadata = { title: "Gastos · Finanzas" };
 
-type Props = { searchParams: Promise<{ mes?: string | string[] }> };
+type Props = { searchParams: Promise<{ mes?: string | string[]; vista?: string | string[]; tipo?: string | string[] }> };
 
-/** Los gastos de un mes (`?mes=AAAA-MM`) con su valor en pesos a la tasa de su día. */
+/** Gastos de Calidev en dos vistas: los del mes (`?mes=AAAA-MM`, `?tipo=`) y los fijos y suscripciones que se apuntan solos (`?vista=fijos`). */
 export default async function GastosPagina({ searchParams }: Props) {
   const a = await actorDePagina();
   const alta = tiene(a, "cobros:crear");
   if (!tiene(a, "finanzas:leer")) return <><BarraFinanzas activo="gastos" alta={alta} /><Cuerpo><SinPermiso que="los gastos" /></Cuerpo></>;
   const sp = await searchParams;
+  const fijos = sp.vista === "fijos";
+  const tipo = sp.tipo === "fijo" || sp.tipo === "variable" ? sp.tipo : null;
   const pedido = typeof sp.mes === "string" && sp.mes ? sp.mes : null;
   const mes = pedido ?? mesActual();
-  if (!mesValido(mes)) {
+  if (!fijos && !mesValido(mes)) {
     return (
       <>
         <BarraFinanzas activo="gastos" alta={alta} />
@@ -36,50 +39,31 @@ export default async function GastosPagina({ searchParams }: Props) {
       </>
     );
   }
+  await ponerAlDia();
   const escribir = tiene(a, "finanzas:escribir");
-  const l = limitesMes(mes);
-  const gastos = await listarGastos(a, { desde: l.primerDia, hasta: l.ultimoDia });
   const empresas = escribir ? await empresasDeSuscripciones(a) : [];
-  const total = gastos.reduce((s, g) => s + g.valor_cop, 0);
+  let subtitulo: string | undefined;
+  let todos: Awaited<ReturnType<typeof listarGastos>> = [];
+  if (!fijos) {
+    const l = limitesMes(mes);
+    todos = await listarGastos(a, { desde: l.primerDia, hasta: l.ultimoDia });
+    // Los omitidos no suman en ningún total.
+    const suma = (t: string) => todos.filter((g) => g.estado === "apuntado" && g.tipo === t).reduce((s, g) => s + g.valor_cop, 0);
+    const apuntados = todos.filter((g) => g.estado === "apuntado");
+    if (apuntados.length) subtitulo = `${apuntados.length} ${apuntados.length === 1 ? "gasto" : "gastos"} · ${plata(suma("fijo") + suma("variable"))} · fijos ${plata(suma("fijo"))} · variables ${plata(suma("variable"))}`;
+  }
 
   return (
     <>
-      <BarraFinanzas activo="gastos" alta={alta} subtitulo={gastos.length ? `${gastos.length} ${gastos.length === 1 ? "gasto" : "gastos"} · ${plata(total)}` : undefined} />
+      <BarraFinanzas activo="gastos" alta={alta} subtitulo={subtitulo} />
       <Cuerpo>
-        <SelectorMes mes={mes} base="/crm/finanzas/gastos" />
-        {escribir && <NuevoGasto empresas={empresas} />}
-        {gastos.length ? (
-          <div className="bloque">
-            <div className="overflow-x-auto">
-              <table className="tabla">
-                <thead>
-                  <tr>
-                    <th scope="col">Fecha</th>
-                    <th scope="col">Proveedor</th>
-                    <th scope="col">Concepto</th>
-                    <th scope="col">Cliente</th>
-                    <th scope="col" className="der">Valor</th>
-                    <th scope="col" className="der">En pesos</th>
-                    {escribir && <th scope="col"><span className="oculto">Acciones</span></th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {gastos.map((g) => (
-                    <tr key={g.id}>
-                      <td className="num">{fechaDia(g.fecha)}</td>
-                      <td className="fuerte">{g.proveedor}</td>
-                      <td>{g.concepto}</td>
-                      <td>{g.empresa ?? "—"}</td>
-                      <td className="der num fuerte">{plata(g.valor, g.moneda)}</td>
-                      <td className="der num">{plata(g.valor_cop)}</td>
-                      {escribir && <td><BorrarGasto id={g.id} /></td>}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        ) : <Vacio>No hay gastos registrados en este mes.</Vacio>}
+        <ChipsFiltro etiqueta="Vista de gastos" opciones={[
+          { href: "/crm/finanzas/gastos", etiqueta: "Gastos del mes", activo: !fijos },
+          { href: "/crm/finanzas/gastos?vista=fijos", etiqueta: "Fijos y suscripciones", activo: fijos },
+        ]} />
+        {fijos
+          ? <VistaFijos a={a} escribir={escribir} empresas={empresas} />
+          : <VistaMes todos={todos} mes={mes} tipo={tipo} escribir={escribir} empresas={empresas} />}
       </Cuerpo>
     </>
   );

@@ -85,7 +85,7 @@ export default async function Ventas({ searchParams }: Props) {
         ]}
         accion={escribir && vista !== "clientes" ? { href: enlace(vista, { frio, nueva: true }), etiqueta: "Nueva oportunidad" } : undefined}
       />
-      <Cuerpo>
+      <Cuerpo ancho={!!tablero}>
         {escribir && nueva && (
           <NuevaOportunidad personas={personas.map((p) => ({ id: p.id, nombre: p.nombre, empresa: p.empresa }))} personaInicial={personaInicial}
             fechaInicial={paraInputFecha(new Date(ahora.getTime() + 2 * 864e5))} precio={tiene(a, "precio:fijar")} abierta />

@@ -269,6 +269,7 @@ async function crear() {
 
   await finanzas();
   await proyectos();
+  await acuerdos();
 }
 
 /**
@@ -385,6 +386,81 @@ async function finanzas() {
     )`;
   await sql`CREATE INDEX IF NOT EXISTS crm_gastos_fecha ON crm_gastos (fecha)`;
 
+  // Finanzas completas (7-dic-2026), con lo de SeiriLegal y ServiNomic: lo que
+  // se repite se define una vez (fijo o suscripción, mensual o anual, con fin
+  // opcional) y se apunta solo como gasto de su mes; un periodo apuntado no se
+  // duplica (UNIQUE recurrente + periodo) y «omitir» un mes lo deja `saltado`
+  // para que no vuelva a aparecer. Los saltados no suman en ningún total.
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_gastos_recurrentes (
+      id SERIAL PRIMARY KEY,
+      clase TEXT NOT NULL CHECK (clase IN ('fijo', 'suscripcion')),
+      proveedor TEXT NOT NULL,
+      concepto TEXT NOT NULL,
+      categoria TEXT NOT NULL,
+      valor NUMERIC(14,2) NOT NULL CHECK (valor > 0),
+      moneda TEXT NOT NULL CHECK (moneda IN ('COP', 'EUR', 'USD')),
+      frecuencia TEXT NOT NULL CHECK (frecuencia IN ('mensual', 'anual')),
+      dia INT NOT NULL CHECK (dia BETWEEN 1 AND 31),
+      mes INT CHECK (mes BETWEEN 1 AND 12),
+      inicio DATE NOT NULL,
+      fin DATE,
+      metodo TEXT CHECK (metodo IN ('tarjeta', 'transferencia', 'debito', 'efectivo')),
+      empresa_id INT REFERENCES crm_empresas(id),
+      activo BOOLEAN NOT NULL DEFAULT TRUE,
+      notas TEXT,
+      creado_por INT REFERENCES crm_usuarios(id),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT crm_recurrente_anual CHECK ((frecuencia = 'anual') = (mes IS NOT NULL)),
+      CONSTRAINT crm_recurrente_fin CHECK (fin IS NULL OR fin >= inicio)
+    )`;
+  await sql`ALTER TABLE crm_gastos ADD COLUMN IF NOT EXISTS tipo TEXT NOT NULL DEFAULT 'variable'`;
+  await sql`ALTER TABLE crm_gastos ADD COLUMN IF NOT EXISTS categoria TEXT`;
+  await sql`ALTER TABLE crm_gastos ADD COLUMN IF NOT EXISTS metodo TEXT`;
+  await sql`ALTER TABLE crm_gastos ADD COLUMN IF NOT EXISTS notas TEXT`;
+  await sql`ALTER TABLE crm_gastos ADD COLUMN IF NOT EXISTS recurrente_id INT REFERENCES crm_gastos_recurrentes(id)`;
+  await sql`ALTER TABLE crm_gastos ADD COLUMN IF NOT EXISTS periodo TEXT`;
+  await sql`ALTER TABLE crm_gastos ADD COLUMN IF NOT EXISTS estado TEXT NOT NULL DEFAULT 'apuntado'`;
+  await sql`ALTER TABLE crm_gastos ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ`;
+  // Los CHECK van aparte: ADD COLUMN IF NOT EXISTS no admite «ADD CONSTRAINT IF NOT EXISTS».
+  await sql`
+    DO $$ BEGIN
+      ALTER TABLE crm_gastos ADD CONSTRAINT crm_gasto_tipo CHECK (tipo IN ('fijo', 'variable'));
+    EXCEPTION WHEN duplicate_object THEN NULL; END $$`;
+  await sql`
+    DO $$ BEGIN
+      ALTER TABLE crm_gastos ADD CONSTRAINT crm_gasto_estado CHECK (estado IN ('apuntado', 'saltado'));
+    EXCEPTION WHEN duplicate_object THEN NULL; END $$`;
+  await sql`
+    DO $$ BEGIN
+      ALTER TABLE crm_gastos ADD CONSTRAINT crm_gasto_metodo CHECK (metodo IS NULL OR metodo IN ('tarjeta', 'transferencia', 'debito', 'efectivo'));
+    EXCEPTION WHEN duplicate_object THEN NULL; END $$`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS crm_gastos_periodo ON crm_gastos (recurrente_id, periodo) WHERE recurrente_id IS NOT NULL`;
+  // Lo marcado «recurrente» antes de existir el tipo era un gasto fijo.
+  await sql`UPDATE crm_gastos SET tipo = 'fijo' WHERE recurrente AND tipo = 'variable' AND recurrente_id IS NULL AND updated_at IS NULL`;
+
+  // Ingresos que no son un cobro a un cliente (desarrollo a medida, consultoría, contenido…).
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_ingresos (
+      id SERIAL PRIMARY KEY,
+      fecha DATE NOT NULL,
+      fuente TEXT NOT NULL,
+      concepto TEXT NOT NULL,
+      categoria TEXT NOT NULL,
+      valor NUMERIC(14,2) NOT NULL CHECK (valor > 0),
+      moneda TEXT NOT NULL CHECK (moneda IN ('COP', 'EUR', 'USD')),
+      tasa_eur NUMERIC(14,4) NOT NULL CHECK (tasa_eur > 0),
+      tasa_cop NUMERIC(14,4) NOT NULL CHECK (tasa_cop > 0),
+      metodo TEXT CHECK (metodo IN ('transferencia', 'efectivo', 'tarjeta', 'plataforma')),
+      empresa_id INT REFERENCES crm_empresas(id),
+      notas TEXT,
+      creado_por INT REFERENCES crm_usuarios(id),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ
+    )`;
+  await sql`CREATE INDEX IF NOT EXISTS crm_ingresos_fecha ON crm_ingresos (fecha)`;
+
   // Caché de tasas por día: pesos por 1 unidad de `moneda`.
   await sql`
     CREATE TABLE IF NOT EXISTS crm_tasas (
@@ -481,4 +557,54 @@ async function proyectos() {
       CONSTRAINT crm_incidencia_resuelta CHECK ((estado = 'resuelta') = (resuelta_at IS NOT NULL))
     )`;
   await sql`CREATE INDEX IF NOT EXISTS crm_incidencias_proyecto ON crm_incidencias (proyecto_id, estado, created_at)`;
+}
+
+/**
+ * Acuerdos de pago (7-dic-2026): un cliente que necesita más tiempo firma en
+ * línea un plan nuevo para unas cuotas pendientes. Solo firma el cliente; el
+ * plan puede llevar recargo; sin firma caduca a los 7 días.
+ *
+ * - Mientras espera firma, cada cuota queda «apartada» (`acuerdo_pendiente_id`):
+ *   una cuota no puede estar en dos acuerdos y el agente no la recuerda.
+ * - Al firmar, en UNA sentencia (acuerdos.ts): las cuotas viejas quedan
+ *   anuladas con el motivo «reprogramada» y nacen las nuevas con
+ *   `acuerdo_id` + `acuerdo_cuota` (únicos: aplicar dos veces no duplica).
+ */
+async function acuerdos() {
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_acuerdos (
+      id SERIAL PRIMARY KEY,
+      empresa_id INT NOT NULL REFERENCES crm_empresas(id),
+      persona_id INT REFERENCES crm_personas(id),
+      contrato_id INT,
+      estado TEXT NOT NULL DEFAULT 'esperando' CHECK (estado IN ('esperando', 'firmado', 'vencido', 'cancelado')),
+      motivo TEXT NOT NULL,
+      moneda TEXT NOT NULL CHECK (moneda IN ('COP', 'EUR', 'USD')),
+      total_original NUMERIC(14,2) NOT NULL CHECK (total_original > 0),
+      recargo NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (recargo >= 0),
+      recargo_pct NUMERIC(6,2) CHECK (recargo_pct >= 0 AND recargo_pct <= 100),
+      total NUMERIC(14,2) NOT NULL CHECK (total > 0),
+      plan JSONB NOT NULL,
+      metodo TEXT NOT NULL CHECK (metodo IN ('stripe', 'transferencia', 'efectivo')),
+      vence_firma DATE NOT NULL,
+      firmado_at TIMESTAMPTZ,
+      aplicado_at TIMESTAMPTZ,
+      cierre_motivo TEXT,
+      creado_por INT REFERENCES crm_usuarios(id),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT crm_acuerdo_total CHECK (total = total_original + recargo),
+      CONSTRAINT crm_acuerdo_aplicado CHECK ((estado = 'firmado') = (aplicado_at IS NOT NULL))
+    )`;
+  await sql`CREATE INDEX IF NOT EXISTS crm_acuerdos_estado ON crm_acuerdos (estado, vence_firma)`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS crm_acuerdos_contrato ON crm_acuerdos (contrato_id) WHERE contrato_id IS NOT NULL`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_acuerdo_cobros (
+      acuerdo_id INT NOT NULL REFERENCES crm_acuerdos(id),
+      cobro_id INT NOT NULL REFERENCES crm_cobros(id),
+      PRIMARY KEY (acuerdo_id, cobro_id)
+    )`;
+  await sql`ALTER TABLE crm_cobros ADD COLUMN IF NOT EXISTS acuerdo_pendiente_id INT REFERENCES crm_acuerdos(id)`;
+  await sql`ALTER TABLE crm_cobros ADD COLUMN IF NOT EXISTS acuerdo_id INT REFERENCES crm_acuerdos(id)`;
+  await sql`ALTER TABLE crm_cobros ADD COLUMN IF NOT EXISTS acuerdo_cuota INT`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS crm_cobros_acuerdo_cuota ON crm_cobros (acuerdo_id, acuerdo_cuota) WHERE acuerdo_id IS NOT NULL`;
 }

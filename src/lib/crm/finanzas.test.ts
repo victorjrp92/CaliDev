@@ -153,9 +153,9 @@ test("gastos y CSV para el contador", async () => {
   await assert.rejects(crearGasto(dueno, { fecha: "2031-03-11", proveedor: "x", concepto: "x", valor: 1 }, AHORA), codigo(400, "campo_invalido"));
   const { csv, nombre } = await exportarCsv(dueno, { mes: "2031-03" }, AHORA);
   assert.equal(nombre, "calidev-finanzas-2031-03.csv");
-  assert.ok(csv.startsWith("﻿tipo;fecha;empresa;concepto;descripcion;moneda;valor;tasa_cop;valor_cop;tasa_eur;valor_eur;metodo;recibo\r\n"));
+  assert.ok(csv.startsWith("﻿tipo;fecha;empresa;concepto;descripcion;moneda;valor;tasa_cop;valor_cop;tasa_eur;valor_eur;metodo;recibo;categoria;clase\r\n"));
   const fila = csv.split("\r\n").find((l) => l.includes("Vercel"));
-  assert.equal(fila, `gasto;2031-03-04;;"Vercel; Inc";"Hosting ""pro""";USD;20,00;${tasaUsd("2031-03-04")},0000;${(20 * tasaUsd("2031-03-04")).toFixed(2).replace(".", ",")};${tasaEur("2031-03-04")},0000;${((20 * tasaUsd("2031-03-04")) / tasaEur("2031-03-04")).toFixed(2).replace(".", ",")};;`);
+  assert.equal(fila, `gasto;2031-03-04;;"Vercel; Inc";"Hosting ""pro""";USD;20,00;${tasaUsd("2031-03-04")},0000;${(20 * tasaUsd("2031-03-04")).toFixed(2).replace(".", ",")};${tasaEur("2031-03-04")},0000;${((20 * tasaUsd("2031-03-04")) / tasaEur("2031-03-04")).toFixed(2).replace(".", ",")};;;Otros;variable`);
   assert.ok(csv.split("\r\n").some((l) => l.startsWith("ingreso;2031-03-12;")), "el pago por Stripe del 12 sale como ingreso");
   await borrarGasto(dueno, g.id);
   assert.ok(!(await exportarCsv(dueno, { mes: "2031-03" }, AHORA)).csv.includes("Vercel"));

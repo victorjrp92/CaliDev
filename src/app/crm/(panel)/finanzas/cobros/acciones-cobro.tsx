@@ -1,13 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { paraInputFecha } from "@/lib/crm/formato";
 import { llamar } from "@/lib/crm/llamar";
 import { useAccion } from "@/lib/crm/use-accion";
 import { METODOS, NOMBRE_METODO } from "../constantes";
 
-/** Registrar el pago de un cobro pendiente (con su método) o anularlo diciendo por qué. */
-export function AccionesCobro({ id, metodo, moneda }: { id: number; metodo: string; moneda: string }) {
+/** Registrar el pago de un cobro pendiente (con su método), anularlo diciendo por qué o ir a darle un acuerdo de pago a su cliente. */
+export function AccionesCobro({ id, metodo, moneda, empresaId, puedeAcordar = false }: { id: number; metodo: string; moneda: string; empresaId: number; puedeAcordar?: boolean }) {
   const [modo, setModo] = useState<"pagar" | "anular" | null>(null);
   const [m, setM] = useState(metodo === "stripe" ? "transferencia" : metodo);
   const [dia, setDia] = useState("");
@@ -30,9 +31,10 @@ export function AccionesCobro({ id, metodo, moneda }: { id: number; metodo: stri
 
   return (
     <div className="flex min-w-[230px] flex-col gap-2">
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button type="button" className="boton-chico" data-tono="si" aria-expanded={modo === "pagar"} onClick={() => abrir("pagar")}>Registrar pago</button>
         <button type="button" className="boton-chico" data-tono="no" aria-expanded={modo === "anular"} onClick={() => abrir("anular")}>Anular</button>
+        {puedeAcordar && <Link href={`/crm/finanzas/cobros?acuerdo=${empresaId}`} className="boton-chico">Acuerdo de pago</Link>}
       </div>
       {modo === "pagar" && (
         <form onSubmit={pagar} className="flex flex-col gap-2">

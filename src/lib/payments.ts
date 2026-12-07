@@ -8,7 +8,8 @@ export interface PaymentLink {
   description: string;
   amount: number;
   currency: "EUR" | "USD" | "AUD";
-  status: "pending" | "paid";
+  /** `cancelled`: el cobro del CRM se anuló o se reprogramó en un acuerdo; ya no se puede pagar. */
+  status: "pending" | "paid" | "cancelled";
   stripe_session_id?: string;
   receipt_number?: string;
   created_at: string;

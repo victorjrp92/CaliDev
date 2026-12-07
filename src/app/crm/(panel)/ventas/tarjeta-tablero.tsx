@@ -8,7 +8,7 @@ export function TarjetaTablero({ t, href, abierta }: { t: Tarjeta; href: string;
   return (
     <Link href={href} scroll={false} className="tarjeta" aria-current={abierta ? "true" : undefined}>
       <span className="tarjeta-cabeza">
-        <span className="fuerte min-w-0 truncate">{t.titulo}</span>
+        <span className="fuerte tarjeta-titulo" title={t.titulo}>{t.titulo}</span>
         <span className="dias" data-frio={t.frio}>{textoDias(t)}</span>
       </span>
       {t.detalle && <span className="nota truncate">{t.detalle}</span>}

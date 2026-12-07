@@ -79,7 +79,7 @@ export function FormularioFirma({ token, etiqueta, empresaSugerida }: { token: s
 
   return (
     <section id="firmar" className="no-imprimir mt-10 rounded-3xl border border-[#D8DCD4] bg-white p-5 sm:p-7">
-      <p className="mono text-[var(--verde)]">Firma de {etiqueta.toLowerCase()}</p>
+      <p className="mono text-[var(--verde)]">{`Firma de ${etiqueta.toLowerCase()}`.replace(/^Firma de el /, "Firma del ")}</p>
       <h2 className="mt-2 text-[26px] font-extrabold leading-tight tracking-tight">Tus datos y tu firma</h2>
       <p className="mt-2 text-[15px] leading-relaxed text-[#46554D]">
         Quedan en la constancia de firma al final del contrato. Te enviaremos un código a tu correo para confirmar que eres tú.

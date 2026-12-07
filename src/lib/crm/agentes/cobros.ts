@@ -23,7 +23,7 @@ export function usarEnviadorCobros(fn: ((c: Correo) => Promise<boolean>) | null)
   enviador = fn ?? enviarCorreo;
 }
 
-export type ResultadoCobros = { en_mora: number; propuestos: number; ya_avisados: number; sin_correo: number };
+export type ResultadoCobros = { en_mora: number; propuestos: number; ya_avisados: number; sin_correo: number; en_acuerdo: number };
 
 const esCorreo = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
@@ -55,8 +55,13 @@ async function yaAvisado(cobroId: number, ahora: Date): Promise<boolean> {
 export async function proponerRecordatorios(ahora = new Date()): Promise<ResultadoCobros> {
   const agente = await actorDeAgente("cobros");
   const mora = await listarCobros(agente, { mora: true, limite: 500 }, ahora);
-  const r: ResultadoCobros = { en_mora: mora.length, propuestos: 0, ya_avisados: 0, sin_correo: 0 };
+  const r: ResultadoCobros = { en_mora: mora.length, propuestos: 0, ya_avisados: 0, sin_correo: 0, en_acuerdo: 0 };
   for (const c of mora) {
+    // En un acuerdo de pago que espera firma (7-dic-2026): ya se habló con el cliente, no se le recuerda.
+    if (c.acuerdo_pendiente_id) {
+      r.en_acuerdo++;
+      continue;
+    }
     if (!c.correo || !esCorreo(c.correo)) {
       r.sin_correo++;
       continue;
@@ -84,6 +89,7 @@ registrarEjecutor("recordar_cobro", async (payload) => {
   if (!Number.isInteger(id)) throw new ErrorCrm(400, "campo_invalido", "cobro_id inválido.", "cobro_id");
   const c = await cobroPorId(null, id);
   if (c.estado !== "pendiente") throw new ErrorCrm(409, "cobro_cerrado", `El cobro ${id} ya está ${c.estado}; no se mandó el recordatorio.`);
+  if (c.acuerdo_pendiente_id) throw new ErrorCrm(409, "en_acuerdo", `El cobro ${id} está en el acuerdo de pago N.º ${c.acuerdo_pendiente_id}, que espera firma; no se mandó el recordatorio.`);
   const para = typeof payload.correo === "string" ? payload.correo.trim() : "";
   const asunto = typeof payload.asunto === "string" ? payload.asunto.trim() : "";
   const texto = typeof payload.texto === "string" ? payload.texto.trim() : "";

@@ -3,12 +3,14 @@ import { contratoPorId, firmantePorToken, firmantesDe, firmar } from "@/lib/cont
 import { correoAlFirmar, correoAvisoFirma, correoCompleto, correoConstancia } from "@/lib/contratos/correos";
 import { ipDe, leerFormulario } from "@/lib/contratos/validar";
 import { enviarCorreo } from "@/lib/delegar/correos/enviar";
+import { revisarAcuerdos } from "@/lib/crm/acuerdos";
 
 /**
  * Registra la firma: datos de la persona, el dibujo de su firma, el código
  * que llegó a su correo, la IP y el navegador. Después salen los correos:
  * constancia para quien firmó, aviso a Víctor y, si ya firmaron todos, el
- * contrato completo para cada parte.
+ * contrato completo para cada parte. Si el contrato es un acuerdo de pago
+ * del CRM, al firmarse se aplica ya: las cuotas pasan a las fechas nuevas.
  */
 const MOTIVOS: Record<string, [string, number]> = {
   firmado: ["Este contrato ya está firmado.", 409],
@@ -47,6 +49,7 @@ export async function POST(request: Request) {
     // Quien firma de último recibe directamente el aviso de contrato completo.
     if (faltan.length > 0) await enviarCorreo(correoConstancia(r.firmante, contrato));
     else {
+      await revisarAcuerdos(new Date(), { contratoId: contrato.id }).catch((e) => console.error("[acuerdos] al firmar:", e));
       for (const f of todos) if (f.correo) await enviarCorreo(correoCompleto(f, contrato));
       // El correo propio del contrato, si lo trae, para quien no es CaliDev.
       for (const f of todos) {

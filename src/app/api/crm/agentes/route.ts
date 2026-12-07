@@ -2,12 +2,16 @@ import { NextResponse } from "next/server";
 import { proponerRecordatorios } from "@/lib/crm/agentes/cobros";
 import { prepararDiagnosticos } from "@/lib/crm/agentes/preparacion";
 import { asegurarEsquema } from "@/lib/crm/esquema";
+import { revisarAcuerdos } from "@/lib/crm/acuerdos";
+import { ponerAlDia } from "@/lib/crm/recurrentes";
 
 /**
  * Tarea programada de Vercel (vercel.json → crons), una vez al día a las 7 a. m.
  * de Colombia (12:00 UTC): el agente de preparación escribe el brief de los
  * diagnósticos de las próximas 36 h y el de cobros propone recordatorios de
- * mora (que esperan en Aprobaciones; aquí no sale ningún correo).
+ * mora (que esperan en Aprobaciones; aquí no sale ningún correo). También
+ * apunta los gastos fijos y suscripciones cuyo día llegó y revisa los
+ * acuerdos de pago: aplica los firmados y caduca los de más de 7 días (7-dic-2026).
  *
  * Vercel la llama con `Authorization: Bearer <CRON_SECRET>`. Un agente que
  * falla no impide que corra el otro; la respuesta dice qué pasó con cada uno.
@@ -32,5 +36,7 @@ export async function GET(request: Request) {
   await asegurarEsquema();
   const preparacion = await correr(() => prepararDiagnosticos());
   const cobros = await correr(() => proponerRecordatorios());
-  return NextResponse.json({ preparacion, cobros });
+  const gastosFijos = await correr(() => ponerAlDia());
+  const acuerdos = await correr(() => revisarAcuerdos());
+  return NextResponse.json({ preparacion, cobros, gastosFijos, acuerdos });
 }
