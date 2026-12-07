@@ -3,6 +3,7 @@ import { proponerRecordatorios } from "@/lib/crm/agentes/cobros";
 import { prepararDiagnosticos } from "@/lib/crm/agentes/preparacion";
 import { asegurarEsquema } from "@/lib/crm/esquema";
 import { revisarAcuerdos } from "@/lib/crm/acuerdos";
+import { ponerComisionesAlDia } from "@/lib/crm/comisiones";
 import { ponerAlDia } from "@/lib/crm/recurrentes";
 
 /**
@@ -11,7 +12,8 @@ import { ponerAlDia } from "@/lib/crm/recurrentes";
  * diagnósticos de las próximas 36 h y el de cobros propone recordatorios de
  * mora (que esperan en Aprobaciones; aquí no sale ningún correo). También
  * apunta los gastos fijos y suscripciones cuyo día llegó y revisa los
- * acuerdos de pago: aplica los firmados y caduca los de más de 7 días (7-dic-2026).
+ * acuerdos de pago: aplica los firmados y caduca los de más de 7 días (7-dic-2026),
+ * y pone al día las comisiones del vendedor (pacta las que faltan, libera las pagadas).
  *
  * Vercel la llama con `Authorization: Bearer <CRON_SECRET>`. Un agente que
  * falla no impide que corra el otro; la respuesta dice qué pasó con cada uno.
@@ -38,5 +40,6 @@ export async function GET(request: Request) {
   const cobros = await correr(() => proponerRecordatorios());
   const gastosFijos = await correr(() => ponerAlDia());
   const acuerdos = await correr(() => revisarAcuerdos());
-  return NextResponse.json({ preparacion, cobros, gastosFijos, acuerdos });
+  const comisiones = await correr(() => ponerComisionesAlDia());
+  return NextResponse.json({ preparacion, cobros, gastosFijos, acuerdos, comisiones });
 }

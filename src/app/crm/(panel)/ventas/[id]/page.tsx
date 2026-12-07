@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listarAuditoria } from "@/lib/crm/auditoria";
+import { ErrorCrm } from "@/lib/crm/actor";
 import { listarContratos } from "@/lib/crm/contratos";
+import { listaDe } from "@/lib/crm/descuentos";
 import { type Etapa, nombreEtapa } from "@/lib/crm/etapas";
 import { cuando, fecha, fechaHora, paraInputFecha, plata } from "@/lib/crm/formato";
 import { notasDe } from "@/lib/crm/notas";
@@ -18,6 +20,7 @@ import { FilaEnlace } from "../../fila-enlace";
 import { ListaNotas } from "../../notas/lista-notas";
 import { Seccion } from "../../seccion";
 import { SinPermiso } from "../../sin-permiso";
+import { Descuento } from "./descuento";
 import { EditarOportunidad } from "./editar-oportunidad";
 import { MoverEtapa } from "./mover-etapa";
 import { ResumirLlamada } from "./resumir-llamada";
@@ -38,12 +41,17 @@ export default async function OportunidadPagina({ params }: { params: Promise<{ 
     tiene(a, "contratos:leer") ? listarContratos(a, { oportunidadId: id }) : Promise.resolve(null),
   ]);
   const escribir = tiene(a, "ventas:escribir");
+  // Sin precio de lista publicado no hay con qué cotizar: se dice en Productos, aquí no se muestra el formulario.
+  const abierta = o.etapa !== "ganado" && o.etapa !== "perdido";
+  const lista = abierta && tiene(a, "descuento:aplicar") ? await listaDe(o).catch((e) => { if (e instanceof ErrorCrm) return null; throw e; }) : null;
   const c = cuando(o.proximo_paso_at);
   const datos: [string, React.ReactNode][] = [
     ["Persona", o.persona_id ? <Link href={`/crm/contactos/${o.persona_id}`} className="font-medium text-[var(--acento-texto)] underline-offset-4 hover:underline">{o.persona}</Link> : "—"],
     ["Empresa", o.empresa ?? "—"],
     ["Arranque", plata(o.valor_arranque, o.moneda)],
     ["Mensualidad", o.valor_mensual ? `${plata(o.valor_mensual, o.moneda)}/mes` : "—"],
+    ...(o.descuento_pct !== null ? [["Descuento", `${Number(o.descuento_pct)} %`] as [string, React.ReactNode]] : []),
+    ...(o.descuento_pct !== null && o.descuento_motivo ? [["Motivo del descuento", o.descuento_motivo] as [string, React.ReactNode]] : []),
     ["Responsable", o.responsable ?? "—"],
     ["Origen", o.origen ?? "—"],
   ];
@@ -72,6 +80,11 @@ export default async function OportunidadPagina({ params }: { params: Promise<{ 
               <div className="bloque px-[18px] py-4">
                 <MoverEtapa id={o.id} etapa={o.etapa as Etapa} paso={o.proximo_paso} fecha={paraInputFecha(o.proximo_paso_at)} puedeGanar={tiene(a, "oportunidad:ganar")} />
               </div>
+            </Seccion>
+          )}
+          {lista && (
+            <Seccion titulo="Descuento">
+              <Descuento id={o.id} lista={lista.lista} moneda={lista.moneda} pctInicial={o.descuento_pct === null ? null : Number(o.descuento_pct)} />
             </Seccion>
           )}
           {tiene(a, "notas:escribir") && (

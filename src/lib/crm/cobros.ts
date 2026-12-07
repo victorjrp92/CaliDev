@@ -5,6 +5,7 @@ import { type Actor, ErrorCrm } from "./actor";
 import { diaColombia } from "./agenda";
 import { type Aprobacion, registrarEjecutor, solicitar } from "./aprobaciones";
 import { auditar } from "./auditoria";
+import { liberarSinFallar } from "./comisiones";
 import { aCop, aEur, dia, type Moneda, moneda, monto } from "./dinero";
 import { exigir, puede } from "./guardia";
 import { plata } from "./formato";
@@ -314,6 +315,7 @@ export async function registrarPago(actor: Actor, cobroId: number, d: { metodo?:
   const despues = await cobroPorId(null, cobroId, ahora);
   await auditar(actor, "pagar", "cobro", cobroId, { estado: antes.estado, tasa_eur: antes.tasa_eur, tasa_cop: antes.tasa_cop },
     { estado: "pagado", pagado_at: pagadoAt, metodo, tasa_eur: despues.tasa_eur, tasa_cop: despues.tasa_cop, fuente_tasa: t.fuente });
+  await liberarSinFallar({ empresaId: despues.empresa_id }); // primer pago de una venta: su comisión pasa a «por pagar»
   return despues;
 }
 
@@ -337,7 +339,7 @@ export async function anularCobro(actor: Actor, cobroId: number, motivo: unknown
  * queda con la de la creación.
  */
 export async function marcarPagadoPorLink(linkId: string, pagadoAt = new Date()): Promise<number | null> {
-  const c = (await sql<{ id: number; moneda: Moneda; estado: string }>`SELECT id, moneda, estado FROM crm_cobros WHERE payment_link_id = ${linkId}`).rows[0];
+  const c = (await sql<{ id: number; moneda: Moneda; estado: string; empresa_id: number }>`SELECT id, moneda, estado, empresa_id FROM crm_cobros WHERE payment_link_id = ${linkId}`).rows[0];
   if (!c || c.estado !== "pendiente") return null;
   let tasas: { eur: number; cop: number } | null = null;
   try {
@@ -351,6 +353,7 @@ export async function marcarPagadoPorLink(linkId: string, pagadoAt = new Date())
     : await sql`UPDATE crm_cobros SET estado = 'pagado', pagado_at = ${pagadoAt.toISOString()}, metodo = 'stripe' WHERE id = ${c.id} AND estado = 'pendiente' RETURNING id`;
   if (!r.rows[0]) return null;
   await auditar(null, "pagar", "cobro", c.id, { estado: "pendiente" }, { estado: "pagado", metodo: "stripe", enlace: linkId, tasa_eur: tasas?.eur ?? null });
+  await liberarSinFallar({ empresaId: c.empresa_id });
   return c.id;
 }
 

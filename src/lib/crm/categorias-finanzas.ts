@@ -30,6 +30,7 @@ export const CATEGORIAS_GASTO: Record<TipoGasto, readonly string[]> = {
     "Viajes y desplazamientos",
     "Comidas y representación",
     "Comisiones de pago",
+    "Comisiones de venta",
     "Impuestos",
     "Otros",
   ],

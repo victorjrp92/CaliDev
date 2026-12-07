@@ -35,6 +35,7 @@ export const ENDPOINTS: Endpoint[] = [
   { metodo: "GET", ruta: "/api/crm/v1/oportunidades/[id]", permiso: "ventas:leer", hace: "Oportunidad con historial de etapas y notas" },
   { metodo: "PATCH", ruta: "/api/crm/v1/oportunidades/[id]", permiso: "ventas:escribir", hace: "Editar datos o fijar el próximo paso", cuerpo: "{titulo?, valor_arranque?, valor_mensual?, moneda?, responsable_id?, proximo_paso?, proximo_paso_at?}" },
   { metodo: "POST", ruta: "/api/crm/v1/oportunidades/[id]/etapa", permiso: "ventas:escribir", hace: "Mover de etapa (ganado exige oportunidad:ganar)", cuerpo: "{a, proximo_paso?, proximo_paso_at?, motivo_perdida?}" },
+  { metodo: "POST", ruta: "/api/crm/v1/oportunidades/[id]/descuento", permiso: "descuento:aplicar", hace: "Cotizar con el precio de lista del arranque menos un descuento (tope 20 %, promo incluida; por encima va a Aprobaciones y responde 202). pct 0 = precio de lista", cuerpo: "{pct, motivo: cliente_grande|permanencia|contado|referido|otro, detalle?}" },
 
   { metodo: "GET", ruta: "/api/crm/v1/tareas", permiso: "tareas:leer", hace: "Tareas (?mia=1&area=&estado=abierta)" },
   { metodo: "POST", ruta: "/api/crm/v1/tareas", permiso: "tareas:escribir", hace: "Crear tarea", cuerpo: "{titulo, area?, entidad?, entidad_id?, asignada_a?, vence_at?}" },
@@ -75,6 +76,11 @@ export const ENDPOINTS: Endpoint[] = [
   { metodo: "POST", ruta: "/api/crm/v1/acuerdos", permiso: "cobros:crear", hace: "Proponer acuerdo de pago: aparta las cuotas, arma el documento que firma solo el cliente (vale 7 días) y manda el enlace si hay correo; al firmar, las cuotas pasan al plan nuevo", cuerpo: "{cobro_ids: number[], cuotas: [{valor, vence}], motivo, recargo? | recargo_pct?, metodo?, persona_id?, correo?, enviar?: false}" },
   { metodo: "GET", ruta: "/api/crm/v1/acuerdos/[id]", permiso: "finanzas:leer", hace: "Un acuerdo de pago (con el enlace de firma si espera y tienes contrato:enviar)" },
   { metodo: "PATCH", ruta: "/api/crm/v1/acuerdos/[id]", permiso: "cobros:crear", hace: "Cancelar un acuerdo que espera firma (el enlace deja de servir y las cuotas vuelven)", cuerpo: "{accion: cancelar, motivo}" },
+  { metodo: "GET", ruta: "/api/crm/v1/comisiones", permiso: "finanzas:propias", hace: "Comisiones de venta: todas con finanzas:leer, solo las propias para el vendedor (?estado=pactada|por_pagar|pagada|anulada|todas&vendedor_id=)" },
+  { metodo: "GET", ruta: "/api/crm/v1/comisiones/[id]", permiso: "finanzas:propias", hace: "Una comisión (la de otro vendedor da 404)" },
+  { metodo: "PATCH", ruta: "/api/crm/v1/comisiones/[id]", permiso: "comisiones:configurar", hace: "Pagar una comisión por pagar (crea el gasto «Comisiones de venta») o anularla", cuerpo: "{accion: pagar, fecha?, metodo?} | {accion: anular, motivo}" },
+  { metodo: "GET", ruta: "/api/crm/v1/comisiones/reglas", permiso: "finanzas:propias", hace: "Reglas de comisión con su vigencia (el vendedor ve la general y las suyas)" },
+  { metodo: "POST", ruta: "/api/crm/v1/comisiones/reglas", permiso: "comisiones:configurar", hace: "Nueva regla de comisión desde una fecha; no cambia las ya pactadas", cuerpo: "{vendedor_id?, pct_arranque?, pct_mensual?, fijo_mensual_cop?, meses_mensual?, vigente_desde?, notas?}" },
 
   { metodo: "GET", ruta: "/api/crm/v1/gastos", permiso: "finanzas:leer", hace: "Gastos, con los de fijos y suscripciones ya apuntados (?desde=&hasta=&empresa_id=&tipo=fijo|variable&categoria=); estado saltado = mes omitido, no suma" },
   { metodo: "POST", ruta: "/api/crm/v1/gastos", permiso: "finanzas:escribir", hace: "Registrar gasto con la tasa de su día", cuerpo: "{proveedor, concepto, valor, moneda?, fecha?, tipo?: fijo|variable, categoria?, metodo?: tarjeta|transferencia|debito|efectivo, notas?, empresa_id?, tasa_eur?, tasa_usd?}" },

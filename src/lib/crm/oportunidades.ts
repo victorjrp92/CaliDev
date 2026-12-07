@@ -2,7 +2,7 @@ import { sql } from "@/lib/db";
 import { type Actor, ErrorCrm } from "./actor";
 import { auditar } from "./auditoria";
 import { type Etapa, ETAPAS_ABIERTAS, esEtapa, estaAbierta, normalizarEtapa, problemaDeCambio } from "./etapas";
-import { exigir } from "./guardia";
+import { exigir, puede } from "./guardia";
 
 /**
  * Oportunidades de venta (spec §3, pestaña 5). Toda la escritura pasa por
@@ -30,6 +30,11 @@ export type Oportunidad = {
   motivo_perdida: string | null;
   origen: string | null;
   clave_legado: string | null;
+  producto_id: number | null;
+  /** Descuento del vendedor sobre la lista del arranque (descuentos.ts); null si el precio se fijó a mano. */
+  descuento_pct: string | null;
+  descuento_motivo: string | null;
+  precio_lista_arranque: string | null;
   /** De la persona: para el mensaje sugerido y para saber si ya tenemos su correo. */
   correo: string | null;
   whatsapp: string | null;
@@ -123,6 +128,14 @@ export async function crearOportunidad(actor: Actor | null, d: NuevaOportunidad)
   await sql`INSERT INTO crm_etapas_historial (oportunidad_id, de, a, usuario_id) VALUES (${id}, NULL, ${etapa}, ${actor?.usuario.id ?? null})`;
   const o = (await oportunidadPorId(id))!;
   await auditar(actor, "crear", "oportunidad", id, null, o);
+  if (etapa === "ganado") {
+    try {
+      const { pactarComision } = await import("./comisiones");
+      await pactarComision(actor, id);
+    } catch (e) {
+      console.error("CRM: no se pactó la comisión de la oportunidad", id, e);
+    }
+  }
   return o;
 }
 
@@ -175,6 +188,19 @@ export async function moverEtapa(actor: Actor | null, id: number, m: Movimiento)
     } catch (e) {
       console.error("CRM: no se creó el proyecto de la oportunidad", id, e);
     }
+    // Venta de un vendedor: su comisión queda pactada (spec-vendedor §5.1). Si falla (la tasa), la pacta el cron.
+    try {
+      const { pactarComision } = await import("./comisiones");
+      await pactarComision(actor, id);
+    } catch (e) {
+      console.error("CRM: no se pactó la comisión de la oportunidad", id, e);
+    }
+  }
+  // Salió de ganado antes del primer pago: la comisión pactada se anula. Aquí no se traga el error:
+  // una comisión viva de una venta caída se pagaría.
+  if (antes.etapa === "ganado" && a !== "ganado") {
+    const { anularPorVentaCaida } = await import("./comisiones");
+    await anularPorVentaCaida(actor, id);
   }
   return despues;
 }
@@ -198,11 +224,19 @@ export async function editarOportunidad(actor: Actor, id: number, c: CambiosOpor
   const men = "valorMensual" in c ? monto(c.valorMensual, "valor_mensual") : antes.valor_mensual;
   const moneda = (c.moneda ?? antes.moneda).toUpperCase();
   if (!["COP", "EUR", "USD"].includes(moneda)) throw new ErrorCrm(400, "campo_invalido", "Moneda: COP, EUR o USD.", "moneda");
+  // La comisión es del responsable al ganar: sin `ventas:asignar` (el vendedor) solo se toma un lead sin responsable, para uno mismo.
+  if ("responsableId" in c && (c.responsableId ?? null) !== antes.responsable_id && !puede(actor, "ventas:asignar")
+    && !(antes.responsable_id === null && c.responsableId === actor.usuario.id)) {
+    throw new ErrorCrm(403, "sin_permiso", "El responsable de un lead lo cambia Victor (de él depende la comisión). Puedes tomar un lead que no tenga responsable.", "responsable_id");
+  }
   await sql`
     UPDATE crm_oportunidades SET titulo = ${titulo}, valor_arranque = ${arr}, valor_mensual = ${men}, moneda = ${moneda},
       responsable_id = ${"responsableId" in c ? (c.responsableId ?? null) : antes.responsable_id},
       persona_id = ${"personaId" in c ? (c.personaId ?? null) : antes.persona_id},
       empresa_id = ${"empresaId" in c ? (c.empresaId ?? null) : antes.empresa_id},
+      -- Un arranque fijado a mano ya no es «lista menos descuento».
+      descuento_pct = CASE WHEN valor_arranque IS DISTINCT FROM ${arr}::numeric THEN NULL ELSE descuento_pct END,
+      descuento_motivo = CASE WHEN valor_arranque IS DISTINCT FROM ${arr}::numeric THEN NULL ELSE descuento_motivo END,
       updated_at = NOW()
     WHERE id = ${id}`;
   const despues = (await oportunidadPorId(id))!;

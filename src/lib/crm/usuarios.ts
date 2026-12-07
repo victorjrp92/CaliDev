@@ -57,7 +57,7 @@ export async function crearUsuario(
   const correo = d.correo.trim().toLowerCase().slice(0, 160);
   if (nombre.length < 2) throw new ErrorCrm(400, "dato_invalido", "Falta el nombre.", "nombre");
   if (!CORREO_OK.test(correo)) throw new ErrorCrm(400, "dato_invalido", "El correo no es válido.", "correo");
-  if (!esRol(d.rol)) throw new ErrorCrm(400, "dato_invalido", "Rol desconocido: usa dueno, socia, agente o sistema.", "rol");
+  if (!esRol(d.rol)) throw new ErrorCrm(400, "dato_invalido", "Rol desconocido: usa dueno, socia, vendedor, agente o sistema.", "rol");
   const rolesDelTipo: Rol[] = d.tipo === "humano" ? ROLES_HUMANOS : ROLES_AGENTE;
   if (!rolesDelTipo.includes(d.rol)) {
     throw new ErrorCrm(400, "dato_invalido", `Un usuario ${d.tipo} solo puede tener rol ${rolesDelTipo.join(" o ")}.`, "rol");

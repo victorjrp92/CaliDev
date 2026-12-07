@@ -6,7 +6,7 @@ import { useAccion } from "@/lib/crm/use-accion";
 import { Campo } from "../campo";
 import { MostrarUnaVez } from "./mostrar-una-vez";
 
-const ROLES = { humano: [["socia", "Socia (todo menos usuarios y claves ajenas)"], ["dueno", "Dueño (todo)"]], agente: [["agente", "Agente (prepara, no cierra)"], ["sistema", "Sistema (crons)"]] } as const;
+const ROLES = { humano: [["socia", "Socia (todo menos usuarios y claves ajenas)"], ["vendedor", "Vendedor (leads y ventas; de Finanzas solo lo suyo)"], ["dueno", "Dueño (todo)"]], agente: [["agente", "Agente (prepara, no cierra)"], ["sistema", "Sistema (crons)"]] } as const;
 
 /** Una persona recibe un enlace de invitación de un solo uso; un agente no entra con contraseña, se le crea una clave después. */
 export function NuevoUsuario({ tipoInicial = "humano" }: { tipoInicial?: "humano" | "agente" }) {

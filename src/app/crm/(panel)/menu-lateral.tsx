@@ -19,7 +19,7 @@ function iniciales(nombre: string) {
  * enlace hasta que la sección exista. En el teléfono el menú se vuelve una
  * fila que se desplaza de lado.
  */
-export function MenuLateral({ nombre, rol, pendientes, agentes }: { nombre: string; rol: string; pendientes: number; agentes: boolean }) {
+export function MenuLateral({ nombre, rol, pendientes, agentes, finanzas, propias }: { nombre: string; rol: string; pendientes: number; agentes: boolean; finanzas: boolean; propias: boolean }) {
   const ruta = usePathname();
   const nav = useRef<HTMLElement>(null);
   // En el teléfono el menú es una fila que se desplaza: la sección activa tiene que quedar a la vista.
@@ -43,8 +43,9 @@ export function MenuLateral({ nombre, rol, pendientes, agentes }: { nombre: stri
         { href: "/crm/ventas", texto: "Ventas", icono: "barras" },
         { href: "/crm/contactos", texto: "Contactos", icono: "personas" },
         { href: "/crm/contratos", texto: "Contratos", icono: "documento" },
-        { href: "/crm/finanzas", texto: "Finanzas", icono: "billete" },
-        { href: "/crm/productos", texto: "Productos", icono: "caja" },
+        ...(finanzas ? [{ href: "/crm/finanzas", texto: "Finanzas", icono: "billete" } as Item] : []),
+        ...(propias ? [{ href: "/crm/comisiones", texto: finanzas ? "Comisiones" : "Mis ventas", icono: "billete" } as Item] : []),
+        ...(finanzas ? [{ href: "/crm/productos", texto: "Productos", icono: "caja" } as Item] : []),
       ],
     },
     {

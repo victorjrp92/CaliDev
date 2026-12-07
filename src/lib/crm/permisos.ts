@@ -41,10 +41,17 @@ export const PERMISOS = [
   "proyectos:escribir",
   // 6-dic-2026: cada instalación de un cliente reporta su uso diario con una clave que solo tiene esto.
   "uso:reportar",
+  // 7-dic-2026, perfil vendedor (docs/crm/spec-vendedor.md): de Finanzas solo lo
+  // suyo, el descuento con tope y las reglas de comisión (solo el dueño).
+  "finanzas:propias",
+  "descuento:aplicar",
+  "comisiones:configurar",
+  // Cambiar el responsable de un lead: de él depende la comisión al ganar.
+  "ventas:asignar",
 ] as const;
 
 export type Permiso = (typeof PERMISOS)[number];
-export type Rol = "dueno" | "socia" | "agente" | "sistema";
+export type Rol = "dueno" | "socia" | "vendedor" | "agente" | "sistema";
 export type TipoUsuario = "humano" | "agente";
 
 export const PROHIBIDOS_AGENTE: readonly Permiso[] = [
@@ -56,14 +63,42 @@ export const PROHIBIDOS_AGENTE: readonly Permiso[] = [
   "usuarios:gestionar",
   "claves:gestionar",
   "claves:propias",
+  "descuento:aplicar",
+  "comisiones:configurar",
 ];
 
 const TODOS = new Set<Permiso>(PERMISOS);
 
 export const ROLES: Record<Rol, ReadonlySet<Permiso>> = {
   dueno: TODOS,
-  // Karen: todo lo operativo, incluido aprobar. No gestiona usuarios ni claves ajenas.
-  socia: new Set(PERMISOS.filter((p) => p !== "usuarios:gestionar" && p !== "claves:gestionar")),
+  // Karen: todo lo operativo, incluido aprobar. No gestiona usuarios ni claves ajenas, ni las reglas de comisión.
+  socia: new Set(PERMISOS.filter((p) => p !== "usuarios:gestionar" && p !== "claves:gestionar" && p !== "comisiones:configurar")),
+  // El vendedor: todos los leads y todo lo operativo; de Finanzas solo lo suyo
+  // (`finanzas:propias`, filtrado en la API). No fija precios a mano: cotiza con
+  // el precio de lista y un descuento con tope; lo que pase del tope va a Aprobaciones.
+  vendedor: new Set<Permiso>([
+    "contactos:leer",
+    "contactos:escribir",
+    "ventas:leer",
+    "ventas:escribir",
+    "oportunidad:ganar",
+    "descuento:aplicar",
+    "agenda:leer",
+    "agenda:escribir",
+    "tareas:leer",
+    "tareas:escribir",
+    "notas:leer",
+    "notas:escribir",
+    "aprobaciones:leer",
+    "aprobaciones:solicitar",
+    "claves:propias",
+    "contratos:leer",
+    "contratos:escribir",
+    "contrato:enviar",
+    "proyectos:leer",
+    "proyectos:escribir",
+    "finanzas:propias",
+  ]),
   agente: new Set<Permiso>([
     "contactos:leer",
     "contactos:escribir",
@@ -95,7 +130,7 @@ export const ROLES: Record<Rol, ReadonlySet<Permiso>> = {
   ]),
 };
 
-export const ROLES_HUMANOS: Rol[] = ["dueno", "socia"];
+export const ROLES_HUMANOS: Rol[] = ["dueno", "socia", "vendedor"];
 export const ROLES_AGENTE: Rol[] = ["agente", "sistema"];
 
 export function esRol(x: unknown): x is Rol {

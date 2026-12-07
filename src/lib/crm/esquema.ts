@@ -270,6 +270,7 @@ async function crear() {
   await finanzas();
   await proyectos();
   await acuerdos();
+  await comisiones();
 }
 
 /**
@@ -607,4 +608,68 @@ async function acuerdos() {
   await sql`ALTER TABLE crm_cobros ADD COLUMN IF NOT EXISTS acuerdo_id INT REFERENCES crm_acuerdos(id)`;
   await sql`ALTER TABLE crm_cobros ADD COLUMN IF NOT EXISTS acuerdo_cuota INT`;
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS crm_cobros_acuerdo_cuota ON crm_cobros (acuerdo_id, acuerdo_cuota) WHERE acuerdo_id IS NOT NULL`;
+}
+
+/**
+ * Perfil vendedor (7-dic-2026, docs/crm/spec-vendedor.md §2.1 y §5.1).
+ *
+ * - Descuento: el vendedor cotiza con el precio de lista del arranque y un
+ *   descuento que él activa (tope 20 %, promo incluida). Se guarda el % y el
+ *   motivo en la oportunidad; el valor ya descontado queda en `valor_arranque`.
+ * - Reglas de comisión: solo el dueño las crea; nunca se editan, se crea una
+ *   nueva con su fecha de vigencia. `vendedor_id` NULL = la general.
+ * - Comisión: una por oportunidad ganada de un vendedor, con la regla y la
+ *   tasa congeladas al ganar. pactada → por_pagar (entró el primer pago de
+ *   la venta) → pagada (crea el gasto «Comisiones de venta», enlazado por
+ *   `crm_gastos.comision_id`, único) o anulada.
+ */
+async function comisiones() {
+  await sql`ALTER TABLE crm_oportunidades ADD COLUMN IF NOT EXISTS descuento_pct NUMERIC(5,2)`;
+  await sql`ALTER TABLE crm_oportunidades ADD COLUMN IF NOT EXISTS descuento_motivo TEXT`;
+  await sql`ALTER TABLE crm_oportunidades ADD COLUMN IF NOT EXISTS precio_lista_arranque NUMERIC(14,2)`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_comision_reglas (
+      id SERIAL PRIMARY KEY,
+      vendedor_id INT REFERENCES crm_usuarios(id),
+      pct_arranque NUMERIC(5,2) NOT NULL DEFAULT 0 CHECK (pct_arranque >= 0 AND pct_arranque <= 100),
+      pct_mensual NUMERIC(5,2) NOT NULL DEFAULT 0 CHECK (pct_mensual >= 0 AND pct_mensual <= 100),
+      fijo_mensual_cop NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (fijo_mensual_cop >= 0),
+      meses_mensual INT NOT NULL DEFAULT 0 CHECK (meses_mensual BETWEEN 0 AND 36),
+      vigente_desde DATE NOT NULL,
+      notas TEXT,
+      creado_por INT REFERENCES crm_usuarios(id),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`;
+  await sql`CREATE INDEX IF NOT EXISTS crm_comision_reglas_vigencia ON crm_comision_reglas (vendedor_id, vigente_desde)`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_comisiones (
+      id SERIAL PRIMARY KEY,
+      vendedor_id INT NOT NULL REFERENCES crm_usuarios(id),
+      oportunidad_id INT NOT NULL REFERENCES crm_oportunidades(id),
+      empresa_id INT REFERENCES crm_empresas(id),
+      moneda TEXT NOT NULL CHECK (moneda IN ('COP', 'EUR', 'USD')),
+      valor_arranque NUMERIC(14,2) NOT NULL DEFAULT 0,
+      valor_mensual NUMERIC(14,2) NOT NULL DEFAULT 0,
+      tasa_cop NUMERIC(14,4) NOT NULL CHECK (tasa_cop > 0),
+      base_arranque_cop NUMERIC(14,2) NOT NULL DEFAULT 0,
+      base_mensual_cop NUMERIC(14,2) NOT NULL DEFAULT 0,
+      regla_id INT REFERENCES crm_comision_reglas(id),
+      regla JSONB NOT NULL,
+      valor_cop NUMERIC(14,2) NOT NULL CHECK (valor_cop >= 0),
+      estado TEXT NOT NULL DEFAULT 'pactada' CHECK (estado IN ('pactada', 'por_pagar', 'pagada', 'anulada')),
+      cobro_id INT REFERENCES crm_cobros(id),
+      por_pagar_at TIMESTAMPTZ,
+      pagada_at TIMESTAMPTZ,
+      anulada_motivo TEXT,
+      pactada_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT crm_comision_liberada CHECK ((estado IN ('por_pagar', 'pagada')) = (cobro_id IS NOT NULL AND por_pagar_at IS NOT NULL)),
+      CONSTRAINT crm_comision_pagada CHECK ((estado = 'pagada') = (pagada_at IS NOT NULL)),
+      CONSTRAINT crm_comision_anulada CHECK ((estado = 'anulada') = (anulada_motivo IS NOT NULL))
+    )`;
+  // Una por venta: ganar dos veces (o el cron y el webhook a la vez) no duplica.
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS crm_comisiones_oportunidad ON crm_comisiones (oportunidad_id)`;
+  await sql`CREATE INDEX IF NOT EXISTS crm_comisiones_vendedor ON crm_comisiones (vendedor_id, estado)`;
+  await sql`ALTER TABLE crm_gastos ADD COLUMN IF NOT EXISTS comision_id INT REFERENCES crm_comisiones(id)`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS crm_gastos_comision ON crm_gastos (comision_id) WHERE comision_id IS NOT NULL`;
 }

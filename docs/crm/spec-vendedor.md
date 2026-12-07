@@ -119,6 +119,17 @@ La línea de tiempo de la persona (`lineaDeTiempo`) suma `crm_mensajes`.
   - **la regla exacta se acuerda después con el vendedor**: el CRM arranca con 0 % y la pantalla lista para llenarla.
 - **Lo que ve el vendedor:** sus clientes, lo vendido, si ya pagaron la primera cuota, y sus comisiones pactadas, por pagar y pagadas. Nada más de Finanzas.
 
+**Cómo quedó construido (8-dic-2026, `comisiones.ts`, `descuentos.ts`):**
+- La comisión nace solo si el **responsable** de la oportunidad ganada tiene rol `vendedor`; las de Victor o Karen no generan comisión.
+- **«Primer pago de la venta»:** el primer cobro pagado de una suscripción nacida de esa oportunidad o, si no hay, un **arranque o cuota** de la misma empresa creado después de abrir la oportunidad. Una mensualidad suelta de un cliente viejo no la libera. Si la oportunidad no tiene empresa propia, cuenta la de su persona.
+- Si el primer pago entró **antes** de marcarla ganada, la comisión nace ya «por pagar».
+- **Regla:** la más reciente ya vigente del vendedor; si no tiene propia, la general. Sin ninguna regla, 0 %. Las reglas no se editan: se crea otra con fecha.
+- **Venta caída:** volver de «ganado» a otra etapa anula la pactada; volver a ganar la revive recalculada. Una ya liberada no se anula sola: la anula Victor a mano con motivo.
+- **Pagar:** solo el dueño (`comisiones:configurar` + `finanzas:escribir`). Comisión y gasto «Comisiones de venta» nacen en una sola sentencia; una comisión de 0 se cierra sin gasto.
+- El cron diario pacta las que faltaron (si la tasa falló al ganar) y libera las que el gancho del pago no alcanzó.
+- **Descuento:** con 0 % el vendedor cotiza al precio de lista (es su forma de poner precio, porque no tiene `precio:fijar`). Si Victor fija a mano otro arranque, el % guardado se borra.
+- **Pendiente:** el vendedor no ve Productos (exige `finanzas:leer`) ni puede proponer acuerdos de pago (exige `cobros:crear`); el flujo «acuerdo de pago pedido por el vendedor → Aprobaciones» queda para otra entrega.
+
 ## 6. Pantallas
 
 **Ficha del lead:** panel lateral al tocar una tarjeta del tablero o un contacto; en el teléfono ocupa toda la pantalla.
@@ -151,7 +162,7 @@ La línea de tiempo de la persona (`lineaDeTiempo`) suma `crm_mensajes`.
 
 ## 8. Compuertas (se ven fallar antes de construir)
 
-- El vendedor recibe 404 en la ficha de un lead ajeno, por API y por UI.
+- ~~El vendedor recibe 404 en la ficha de un lead ajeno~~ — anulada: Victor decidió que ve **todos** los leads (§2). Lo que es solo suyo son las comisiones: otro vendedor recibe 404 en una comisión ajena.
 - Un WhatsApp entrante de un número conocido aparece en la ficha correcta en menos de 1 min; uno desconocido crea persona y lead.
 - El mismo webhook dos veces deja un solo mensaje.
 - Fuera de la ventana de 24 h, la API rechaza el texto libre por WhatsApp y acepta la plantilla.
