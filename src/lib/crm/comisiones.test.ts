@@ -182,7 +182,7 @@ test("comisión: la venta caída la anula y volver a ganar la revive; sin vended
   await aplicarDescuento(vend, o.id, { pct: 0 });
   await ganar(vend, o.id);
   assert.equal((await comisionDe(o.id))[0].estado, "pactada");
-  await moverEtapa(vend, o.id, { a: "perdido", motivoPerdida: "Se echó para atrás" });
+  await moverEtapa(vend, o.id, { a: "perdido", motivoPerdidaClave: "otro", motivoPerdida: "Se echó para atrás" });
   assert.equal((await comisionDe(o.id))[0].estado, "anulada");
   await ganar(vend, o.id);
   const revivida = await comisionDe(o.id);

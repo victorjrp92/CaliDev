@@ -3,12 +3,14 @@ import { type Actor, ErrorCrm } from "./actor";
 import { auditar } from "./auditoria";
 import { type Etapa, ETAPAS_ABIERTAS, esEtapa, estaAbierta, normalizarEtapa, problemaDeCambio } from "./etapas";
 import { exigir, puede } from "./guardia";
+import { esOrigen, type MotivoPerdida, normalizarOrigen, type Origen, ORIGENES, textoMotivoPerdida } from "./listas-venta";
 
 /**
  * Oportunidades de venta (spec §3, pestaña 5). Toda la escritura pasa por
  * aquí para que la UI, la API y el backfill apliquen las mismas reglas:
  * - abierta ⇒ próximo paso con fecha (también CHECK en la base);
- * - perdida ⇒ motivo;
+ * - perdida ⇒ motivo de la lista cerrada (listas-venta.ts), con detalle si es «otro»;
+ * - origen de la lista cerrada; lo escrito a mano que no encaja queda «otro» y su texto en `origen_detalle`;
  * - ganar exige `oportunidad:ganar`, que ningún agente tiene;
  * - cada cambio de etapa deja historial (para las métricas) y auditoría.
  */
@@ -28,7 +30,10 @@ export type Oportunidad = {
   proximo_paso: string | null;
   proximo_paso_at: string | null;
   motivo_perdida: string | null;
-  origen: string | null;
+  motivo_perdida_clave: MotivoPerdida | null;
+  origen: Origen | null;
+  /** El origen tal como llegó cuando no encajó en la lista. */
+  origen_detalle: string | null;
   clave_legado: string | null;
   producto_id: number | null;
   /** Descuento del vendedor sobre la lista del arranque (descuentos.ts); null si el precio se fijó a mano. */
@@ -54,7 +59,7 @@ export async function oportunidadPorId(id: number): Promise<Oportunidad | null> 
   return r.rows[0] ?? null;
 }
 
-export async function listarOportunidades(f: { etapa?: string | null; abiertas?: boolean; personaId?: number | null; vencenAntes?: string | null; limite?: number } = {}): Promise<Oportunidad[]> {
+export async function listarOportunidades(f: { etapa?: string | null; abiertas?: boolean; personaId?: number | null; vencenAntes?: string | null; vencenDesde?: string | null; deONadie?: number | null; limite?: number } = {}): Promise<Oportunidad[]> {
   f = { ...f, etapa: f.etapa ? String(normalizarEtapa(f.etapa)) : f.etapa };
   if (f.etapa && !esEtapa(f.etapa)) throw new ErrorCrm(400, "campo_invalido", "Etapa desconocida.", "etapa");
   const lim = Math.min(Math.max(f.limite ?? 500, 1), 1000);
@@ -67,6 +72,8 @@ export async function listarOportunidades(f: { etapa?: string | null; abiertas?:
       AND (${f.abiertas ? ETAPAS_ABIERTAS : null}::text[] IS NULL OR o.etapa = ANY(${f.abiertas ? ETAPAS_ABIERTAS : null}::text[]))
       AND (${f.personaId ?? null}::int IS NULL OR o.persona_id = ${f.personaId ?? null})
       AND (${f.vencenAntes ?? null}::timestamptz IS NULL OR o.proximo_paso_at < ${f.vencenAntes ?? null})
+      AND (${f.vencenDesde ?? null}::timestamptz IS NULL OR o.proximo_paso_at >= ${f.vencenDesde ?? null})
+      AND (${f.deONadie ?? null}::int IS NULL OR o.responsable_id IS NULL OR o.responsable_id = ${f.deONadie ?? null})
     ORDER BY o.proximo_paso_at ASC NULLS LAST, o.id DESC LIMIT ${lim}`;
   return r.rows;
 }
@@ -100,34 +107,47 @@ export type NuevaOportunidad = {
   responsableId?: number | null;
   origen?: string | null;
   claveLegado?: string | null;
+  motivoPerdidaClave?: string | null;
   motivoPerdida?: string | null;
 };
+
+/** Origen a la lista; el texto original se guarda solo si no era ya una clave. */
+function origenDe(v: string | null | undefined): { origen: Origen | null; detalle: string | null } {
+  const origen = normalizarOrigen(v);
+  const t = v?.trim() || null;
+  return { origen, detalle: origen && t && !esOrigen(t) ? t.slice(0, 200) : null };
+}
+
+/** El motivo que se guarda: la etiqueta de la clave y el detalle. Solo se llama con la regla de etapa ya cumplida. */
+const motivoDe = (a: string, clave: string | null | undefined, detalle: string | null | undefined) =>
+  a === "perdido" ? { clave: clave as MotivoPerdida, texto: textoMotivoPerdida(clave as MotivoPerdida, detalle) } : { clave: null, texto: null };
 
 export async function crearOportunidad(actor: Actor | null, d: NuevaOportunidad): Promise<Oportunidad> {
   const titulo = d.titulo?.trim();
   if (!titulo) throw new ErrorCrm(400, "campo_requerido", "La oportunidad necesita un título (p. ej. «ServiNomic para Limpia Express»).", "titulo");
   const etapa = normalizarEtapa(d.etapa ?? "nuevo") as Etapa;
   const at = fechaPaso(d.proximoPasoAt);
-  const motivo = etapa === "perdido" ? d.motivoPerdida?.trim() || null : null;
-  const problema = problemaDeCambio({ a: etapa, proximoPaso: d.proximoPaso, proximoPasoAt: at, motivoPerdida: motivo });
+  const problema = problemaDeCambio({ a: etapa, proximoPaso: d.proximoPaso, proximoPasoAt: at, motivoPerdidaClave: d.motivoPerdidaClave, motivoPerdida: d.motivoPerdida });
   if (problema) throw new ErrorCrm(400, "regla_etapa", problema.mensaje, problema.campo);
   if (etapa === "ganado" && actor) exigir(actor, "oportunidad:ganar");
   const moneda = (d.moneda ?? "COP").toUpperCase();
   if (!["COP", "EUR", "USD"].includes(moneda)) throw new ErrorCrm(400, "campo_invalido", "Moneda: COP, EUR o USD.", "moneda");
+  const motivo = motivoDe(etapa, d.motivoPerdidaClave, d.motivoPerdida);
+  const o = origenDe(d.origen);
 
   const r = await sql<{ id: number }>`
     INSERT INTO crm_oportunidades (titulo, persona_id, empresa_id, etapa, valor_arranque, valor_mensual, moneda,
-      responsable_id, proximo_paso, proximo_paso_at, motivo_perdida, origen, clave_legado)
+      responsable_id, proximo_paso, proximo_paso_at, motivo_perdida, motivo_perdida_clave, origen, origen_detalle, clave_legado)
     VALUES (${titulo}, ${d.personaId ?? null}, ${d.empresaId ?? null}, ${etapa}, ${monto(d.valorArranque, "valor_arranque")},
       ${monto(d.valorMensual, "valor_mensual")}, ${moneda}, ${d.responsableId ?? null}, ${d.proximoPaso?.trim() || null}, ${at},
-      ${motivo}, ${d.origen ?? null}, ${d.claveLegado ?? null})
+      ${motivo.texto}, ${motivo.clave}, ${o.origen}, ${o.detalle}, ${d.claveLegado ?? null})
     ON CONFLICT (clave_legado) DO NOTHING
     RETURNING id`;
   if (!r.rows[0]) throw new ErrorCrm(409, "duplicada", `Ya hay una oportunidad para ${d.claveLegado}.`);
   const id = r.rows[0].id;
   await sql`INSERT INTO crm_etapas_historial (oportunidad_id, de, a, usuario_id) VALUES (${id}, NULL, ${etapa}, ${actor?.usuario.id ?? null})`;
-  const o = (await oportunidadPorId(id))!;
-  await auditar(actor, "crear", "oportunidad", id, null, o);
+  const creada = (await oportunidadPorId(id))!;
+  await auditar(actor, "crear", "oportunidad", id, null, creada);
   if (etapa === "ganado") {
     try {
       const { pactarComision } = await import("./comisiones");
@@ -136,13 +156,13 @@ export async function crearOportunidad(actor: Actor | null, d: NuevaOportunidad)
       console.error("CRM: no se pactó la comisión de la oportunidad", id, e);
     }
   }
-  return o;
+  return creada;
 }
 
 /** Los drivers devuelven TIMESTAMPTZ como Date aunque el tipo diga string: se compara siempre en ISO. */
 const iso = (v: unknown): string | null => (v ? new Date(v as string).toISOString() : null);
 
-export type Movimiento = { a: string; proximoPaso?: string | null; proximoPasoAt?: string | null; motivoPerdida?: string | null };
+export type Movimiento = { a: string; proximoPaso?: string | null; proximoPasoAt?: string | null; motivoPerdidaClave?: string | null; motivoPerdida?: string | null };
 
 /**
  * Cambia la etapa. El UPDATE exige que la etapa siga siendo la leída: si dos
@@ -157,15 +177,15 @@ export async function moverEtapa(actor: Actor | null, id: number, m: Movimiento)
   // Si no manda próximo paso al moverla entre abiertas, se conserva el que tenía.
   const paso = abierta ? (m.proximoPaso?.trim() || antes.proximo_paso) : (m.proximoPaso?.trim() || null);
   const at = abierta ? (fechaPaso(m.proximoPasoAt) ?? (m.proximoPasoAt ? null : iso(antes.proximo_paso_at))) : fechaPaso(m.proximoPasoAt);
-  const motivo = a === "perdido" ? m.motivoPerdida?.trim() || null : null;
-  const problema = problemaDeCambio({ a, proximoPaso: paso, proximoPasoAt: at, motivoPerdida: motivo });
+  const problema = problemaDeCambio({ a, proximoPaso: paso, proximoPasoAt: at, motivoPerdidaClave: m.motivoPerdidaClave, motivoPerdida: m.motivoPerdida });
   if (problema) throw new ErrorCrm(400, "regla_etapa", problema.mensaje, problema.campo);
+  const motivo = motivoDe(a, m.motivoPerdidaClave, m.motivoPerdida);
   if (a === "ganado" && actor) exigir(actor, "oportunidad:ganar");
   if (a === antes.etapa && paso === antes.proximo_paso && at === iso(antes.proximo_paso_at)) return antes;
 
   const r = await sql`
     UPDATE crm_oportunidades SET etapa = ${a}, proximo_paso = ${paso}, proximo_paso_at = ${at},
-      motivo_perdida = ${motivo}, updated_at = NOW()
+      motivo_perdida = ${motivo.texto}, motivo_perdida_clave = ${motivo.clave}, updated_at = NOW()
     WHERE id = ${id} AND etapa = ${antes.etapa} RETURNING id`;
   if (!r.rows[0]) throw new ErrorCrm(409, "cambio_concurrente", "Alguien movió esta oportunidad mientras tanto. Recarga y vuelve a intentar.");
   if (a !== antes.etapa) {
@@ -213,7 +233,7 @@ export async function fijarProximoPaso(actor: Actor | null, id: number, paso: st
   return moverEtapa(actor, id, { a: o.etapa, proximoPaso: paso, proximoPasoAt: fecha });
 }
 
-export type CambiosOportunidad = { titulo?: string; valorArranque?: unknown; valorMensual?: unknown; moneda?: string; responsableId?: number | null; personaId?: number | null; empresaId?: number | null };
+export type CambiosOportunidad = { titulo?: string; valorArranque?: unknown; valorMensual?: unknown; moneda?: string; responsableId?: number | null; personaId?: number | null; empresaId?: number | null; origen?: string | null };
 
 export async function editarOportunidad(actor: Actor, id: number, c: CambiosOportunidad): Promise<Oportunidad> {
   const antes = await oportunidadPorId(id);
@@ -229,8 +249,14 @@ export async function editarOportunidad(actor: Actor, id: number, c: CambiosOpor
     && !(antes.responsable_id === null && c.responsableId === actor.usuario.id)) {
     throw new ErrorCrm(403, "sin_permiso", "El responsable de un lead lo cambia Victor (de él depende la comisión). Puedes tomar un lead que no tenga responsable.", "responsable_id");
   }
+  // Origen editado a mano: solo de la lista (el texto libre es de lo que llega solo).
+  if ("origen" in c && c.origen != null && c.origen !== "" && !esOrigen(c.origen)) {
+    throw new ErrorCrm(400, "campo_invalido", `origen: ${Object.keys(ORIGENES).join(", ")}.`, "origen");
+  }
+  const origen = "origen" in c ? (c.origen || null) as Origen | null : antes.origen;
   await sql`
     UPDATE crm_oportunidades SET titulo = ${titulo}, valor_arranque = ${arr}, valor_mensual = ${men}, moneda = ${moneda},
+      origen = ${origen}, origen_detalle = ${"origen" in c ? null : antes.origen_detalle},
       responsable_id = ${"responsableId" in c ? (c.responsableId ?? null) : antes.responsable_id},
       persona_id = ${"personaId" in c ? (c.personaId ?? null) : antes.persona_id},
       empresa_id = ${"empresaId" in c ? (c.empresaId ?? null) : antes.empresa_id},

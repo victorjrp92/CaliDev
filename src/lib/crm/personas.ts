@@ -1,6 +1,7 @@
 import { sql } from "@/lib/db";
 import { type Actor, ErrorCrm } from "./actor";
 import { auditar } from "./auditoria";
+import { nombreEtapa } from "./etapas";
 
 /**
  * Contactos del CRM (spec §3, pestaña 4): una persona, opcionalmente de una
@@ -175,7 +176,7 @@ export async function lineaDeTiempo(id: number, limite = 100): Promise<Hito[]> {
     JOIN crm_oportunidades o ON o.id = h.oportunidad_id LEFT JOIN crm_usuarios u ON u.id = h.usuario_id
     WHERE o.persona_id = ${id}`;
   for (const e of etapas.rows) {
-    hitos.push({ at: e.at, tipo: "etapa", titulo: `${e.titulo}: ${e.de ?? "nueva"} → ${e.a}`, detalle: e.quien ? `por ${e.quien}` : "automático", entidad: "oportunidad", entidad_id: String(e.oportunidad_id) });
+    hitos.push({ at: e.at, tipo: "etapa", titulo: `${e.titulo}: ${e.de ? nombreEtapa(e.de) : "nueva"} → ${nombreEtapa(e.a)}`, detalle: e.quien ? `por ${e.quien}` : "automático", entidad: "oportunidad", entidad_id: String(e.oportunidad_id) });
   }
 
   const refs = await sql<{ tabla: string; ref_id: string }>`SELECT tabla, ref_id FROM crm_personas_ref WHERE persona_id = ${id}`;

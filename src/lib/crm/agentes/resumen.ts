@@ -3,6 +3,7 @@ import { type Actor, ErrorCrm } from "../actor";
 import { type Aprobacion, registrarEjecutor, solicitar } from "../aprobaciones";
 import { ETAPAS, esEtapa, type Etapa, NOMBRE_ETAPA, nombreEtapa, normalizarEtapa, problemaDeCambio } from "../etapas";
 import { exigir } from "../guardia";
+import { esMotivoPerdida, type MotivoPerdida, MOTIVOS_PERDIDA } from "../listas-venta";
 import { agregarNota, type Nota } from "../notas";
 import { moverEtapa, type Oportunidad, oportunidadPorId } from "../oportunidades";
 import { actorDeAgente } from "./identidad";
@@ -17,7 +18,7 @@ import { preguntarModelo, textoDe } from "./modelo";
  */
 const MAX_NOTAS = 12_000;
 
-export type Propuesta = { etapa: Etapa; proximo_paso: string | null; proximo_paso_at: string | null; motivo_perdida: string | null };
+export type Propuesta = { etapa: Etapa; proximo_paso: string | null; proximo_paso_at: string | null; motivo_perdida_clave: MotivoPerdida | null; motivo_perdida: string | null };
 export type ResultadoResumen = { nota: Nota; propuesta: Propuesta | null; aprobacion: Aprobacion | null; problema: string | null };
 
 /** La oportunidad abierta más reciente de la persona de una cita. */
@@ -40,7 +41,9 @@ function prompt(o: Oportunidad | null, notas: string, hoy: string): string {
     "Devuelve JSON:",
     '{"resumen": "5-10 líneas: qué tienen hoy, qué duele, qué quieren, objeciones, acuerdos",',
     ' "etapa": "una de las etapas o null si no cambia", "proximo_paso": "acción concreta o null",',
-    ' "proximo_paso_at": "AAAA-MM-DD o null", "motivo_perdida": "solo si la etapa es perdido"}',
+    ' "proximo_paso_at": "AAAA-MM-DD o null",',
+    ` "motivo_perdida_clave": "solo si la etapa es perdido: una de ${Object.keys(MOTIVOS_PERDIDA).join(", ")}",`,
+    ' "motivo_perdida": "solo si la etapa es perdido: el detalle en una frase"}',
     "",
     "NOTAS:",
     notas,
@@ -70,10 +73,16 @@ export async function resumirLlamada(actor: Actor, d: { oportunidadId?: number |
     etapa: esEtapa(etapa) ? etapa : (o.etapa as Etapa),
     proximo_paso: textoDe(m.proximo_paso, 300),
     proximo_paso_at: /^\d{4}-\d{2}-\d{2}$/.test(textoDe(m.proximo_paso_at, 10) ?? "") ? textoDe(m.proximo_paso_at, 10) : null,
+    motivo_perdida_clave: null,
     motivo_perdida: textoDe(m.motivo_perdida, 300),
   };
+  // Clave fuera de la lista: «otro» si el modelo escribió el motivo (se lee y se corrige al aprobar).
+  if (propuesta.etapa === "perdido") {
+    const clave = textoDe(m.motivo_perdida_clave, 40);
+    propuesta.motivo_perdida_clave = esMotivoPerdida(clave) ? clave : propuesta.motivo_perdida ? "otro" : null;
+  }
   // Propuesta incompleta (sin fecha, perdida sin motivo…): queda el resumen y se dice qué faltó.
-  const p = problemaDeCambio({ a: propuesta.etapa, proximoPaso: propuesta.proximo_paso, proximoPasoAt: propuesta.proximo_paso_at, motivoPerdida: propuesta.motivo_perdida });
+  const p = problemaDeCambio({ a: propuesta.etapa, proximoPaso: propuesta.proximo_paso, proximoPasoAt: propuesta.proximo_paso_at, motivoPerdidaClave: propuesta.motivo_perdida_clave, motivoPerdida: propuesta.motivo_perdida });
   if (p) return { nota, propuesta, aprobacion: null, problema: p.mensaje };
 
   const nombre = nombreEtapa;
@@ -81,11 +90,11 @@ export async function resumirLlamada(actor: Actor, d: { oportunidadId?: number |
   const vista = [
     `${o.titulo}: ${cambio}.`,
     propuesta.proximo_paso ? `Próximo paso: ${propuesta.proximo_paso} (${propuesta.proximo_paso_at}).` : null,
-    propuesta.motivo_perdida ? `Motivo: ${propuesta.motivo_perdida}.` : null,
+    propuesta.motivo_perdida_clave ? `Motivo: ${MOTIVOS_PERDIDA[propuesta.motivo_perdida_clave]}${propuesta.motivo_perdida ? ` (${propuesta.motivo_perdida})` : ""}.` : null,
   ].filter(Boolean).join("\n");
   const aprobacion = await solicitar(agente, {
     tipo: "mover_etapa",
-    payload: { oportunidad_id: o.id, de: o.etapa, a: propuesta.etapa, proximo_paso: propuesta.proximo_paso, proximo_paso_at: propuesta.proximo_paso_at, motivo_perdida: propuesta.motivo_perdida },
+    payload: { oportunidad_id: o.id, de: o.etapa, a: propuesta.etapa, proximo_paso: propuesta.proximo_paso, proximo_paso_at: propuesta.proximo_paso_at, motivo_perdida_clave: propuesta.motivo_perdida_clave, motivo_perdida: propuesta.motivo_perdida },
     vistaPrevia: vista,
     entidad: "oportunidad",
     entidadId: o.id,
@@ -103,6 +112,8 @@ registrarEjecutor("mover_etapa", async (payload, aprobador) => {
     throw new ErrorCrm(409, "cambio_concurrente", `La oportunidad pasó a ${o.etapa} después de la propuesta; revísala a mano.`);
   }
   const s = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
-  const movida = await moverEtapa(aprobador, id, { a: String(payload.a ?? ""), proximoPaso: s(payload.proximo_paso), proximoPasoAt: s(payload.proximo_paso_at), motivoPerdida: s(payload.motivo_perdida) });
+  const movida = await moverEtapa(aprobador, id, { a: String(payload.a ?? ""), proximoPaso: s(payload.proximo_paso), proximoPasoAt: s(payload.proximo_paso_at),
+    // Las propuestas de antes de la lista (8-dic-2026) traen solo el texto: van como «otro».
+    motivoPerdidaClave: s(payload.motivo_perdida_clave) ?? (s(payload.motivo_perdida) ? "otro" : null), motivoPerdida: s(payload.motivo_perdida) });
   return { oportunidad_id: movida.id, etapa: movida.etapa, proximo_paso: movida.proximo_paso };
 });

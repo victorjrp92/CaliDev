@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { llamar } from "@/lib/crm/llamar";
+import { ORIGENES } from "@/lib/crm/listas-venta";
 import { useAccion } from "@/lib/crm/use-accion";
 import { Campo } from "../campo";
 
@@ -16,7 +17,7 @@ export function NuevaOportunidad({ personas, personaInicial, fechaInicial, preci
   personas: PersonaCorta[]; personaInicial?: number | null; fechaInicial: string; precio: boolean; abierta?: boolean;
 }) {
   const router = useRouter();
-  const [f, setF] = useState({ titulo: "", persona_id: personaInicial ? String(personaInicial) : "", proximo_paso: "", proximo_paso_at: fechaInicial, valor_arranque: "", valor_mensual: "", moneda: "COP" });
+  const [f, setF] = useState({ titulo: "", persona_id: personaInicial ? String(personaInicial) : "", origen: "", proximo_paso: "", proximo_paso_at: fechaInicial, valor_arranque: "", valor_mensual: "", moneda: "COP" });
   const [clave] = useState(() => crypto.randomUUID());
   const { enviando, error, correr } = useAccion();
   const pon = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
@@ -25,6 +26,7 @@ export function NuevaOportunidad({ personas, personaInicial, fechaInicial, preci
     ev.preventDefault();
     const cuerpo: Record<string, unknown> = { titulo: f.titulo, proximo_paso: f.proximo_paso, proximo_paso_at: f.proximo_paso_at };
     if (f.persona_id) cuerpo.persona_id = Number(f.persona_id);
+    if (f.origen) cuerpo.origen = f.origen;
     if (precio && f.valor_arranque) cuerpo.valor_arranque = f.valor_arranque;
     if (precio && f.valor_mensual) cuerpo.valor_mensual = f.valor_mensual;
     if (precio && (f.valor_arranque || f.valor_mensual)) cuerpo.moneda = f.moneda;
@@ -43,6 +45,12 @@ export function NuevaOportunidad({ personas, personaInicial, fechaInicial, preci
           <select value={f.persona_id} onChange={pon("persona_id")} className="campo">
             <option value="">— Sin persona —</option>
             {personas.map((p) => <option key={p.id} value={p.id}>{p.nombre}{p.empresa ? ` · ${p.empresa}` : ""}</option>)}
+          </select>
+        </Campo>
+        <Campo etiqueta="Origen" ayuda="Opcional: de dónde llegó.">
+          <select value={f.origen} onChange={pon("origen")} className="campo">
+            <option value="">— Sin origen —</option>
+            {Object.entries(ORIGENES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </Campo>
         <Campo etiqueta="Fecha del próximo paso">

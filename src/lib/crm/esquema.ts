@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import { adivinarMotivoPerdida, normalizarOrigen, ORIGENES } from "./listas-venta";
 
 /**
  * Las tablas del CRM (docs/crm/spec.md §4). Todas llevan el prefijo `crm_`:
@@ -272,6 +273,7 @@ async function crear() {
   await acuerdos();
   await comisiones();
   await mensajes();
+  await listasVenta();
 }
 
 /**
@@ -729,4 +731,40 @@ async function mensajes() {
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS crm_mensajes_proveedor ON crm_mensajes (canal, proveedor_id) WHERE proveedor_id IS NOT NULL`;
   await sql`CREATE INDEX IF NOT EXISTS crm_mensajes_persona ON crm_mensajes (persona_id, created_at)`;
   await sql`CREATE INDEX IF NOT EXISTS crm_mensajes_hilo ON crm_mensajes (hilo)`;
+}
+
+/**
+ * Listas cerradas de Ventas (8-dic-2026, spec-vendedor §5): origen y motivo
+ * de pérdida. Lo de antes se lleva a la lista una vez (el texto libre del
+ * origen queda en `origen_detalle`; el de la pérdida sigue en
+ * `motivo_perdida`) y después la base exige la lista.
+ */
+async function listasVenta() {
+  await sql`ALTER TABLE crm_oportunidades ADD COLUMN IF NOT EXISTS origen_detalle TEXT`;
+  await sql`ALTER TABLE crm_oportunidades ADD COLUMN IF NOT EXISTS motivo_perdida_clave TEXT`;
+  const origenes = Object.keys(ORIGENES);
+  const viejos = await sql<{ id: number; origen: string }>`
+    SELECT id, origen FROM crm_oportunidades WHERE origen IS NOT NULL AND NOT (origen = ANY(${origenes}::text[]))`;
+  for (const o of viejos.rows) {
+    await sql`UPDATE crm_oportunidades SET origen = ${normalizarOrigen(o.origen)}, origen_detalle = COALESCE(origen_detalle, ${o.origen})
+      WHERE id = ${o.id} AND origen = ${o.origen}`;
+  }
+  const perdidas = await sql<{ id: number; motivo_perdida: string | null }>`
+    SELECT id, motivo_perdida FROM crm_oportunidades WHERE etapa = 'perdido' AND motivo_perdida_clave IS NULL`;
+  for (const o of perdidas.rows) {
+    await sql`UPDATE crm_oportunidades SET motivo_perdida_clave = ${adivinarMotivoPerdida(o.motivo_perdida)}
+      WHERE id = ${o.id} AND motivo_perdida_clave IS NULL`;
+  }
+  await sql`
+    DO $$ BEGIN
+      ALTER TABLE crm_oportunidades ADD CONSTRAINT crm_oportunidad_origen
+        CHECK (origen IS NULL OR origen IN ('instagram', 'web', 'whatsapp', 'correo', 'referido', 'prospeccion', 'evento', 'otro'));
+    EXCEPTION WHEN duplicate_object THEN NULL; END $$`;
+  await sql`
+    DO $$ BEGIN
+      ALTER TABLE crm_oportunidades ADD CONSTRAINT crm_oportunidad_motivo_clave CHECK (
+        (etapa <> 'perdido' OR motivo_perdida_clave IS NOT NULL) AND (motivo_perdida_clave IS NULL OR motivo_perdida_clave IN
+          ('precio', 'ya_tiene', 'competencia', 'no_es_momento', 'sin_respuesta', 'no_califica', 'otro')));
+    EXCEPTION WHEN duplicate_object THEN NULL; END $$`;
+  await sql`CREATE INDEX IF NOT EXISTS crm_mensajes_autor ON crm_mensajes (autor_id, created_at)`;
 }

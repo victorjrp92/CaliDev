@@ -1,3 +1,5 @@
+import { esMotivoPerdida, MOTIVOS_PERDIDA } from "./listas-venta";
+
 /**
  * Etapas del pipeline de Ventas. Puro: sin base, para que la UI, la API y el
  * backfill usen las mismas reglas.
@@ -76,6 +78,8 @@ export type CambioEtapa = {
   a: Etapa;
   proximoPaso?: string | null;
   proximoPasoAt?: string | null;
+  /** Clave de MOTIVOS_PERDIDA (listas-venta.ts); `motivoPerdida` es el detalle, obligatorio con «otro». */
+  motivoPerdidaClave?: string | null;
   motivoPerdida?: string | null;
 };
 
@@ -86,8 +90,13 @@ export type CambioEtapa = {
  */
 export function problemaDeCambio(c: CambioEtapa): { mensaje: string; campo: string } | null {
   if (!esEtapa(c.a)) return { mensaje: `Etapa desconocida. Usa una de: ${ETAPAS.join(", ")}.`, campo: "etapa" };
-  if (c.a === "perdido" && !c.motivoPerdida?.trim()) {
-    return { mensaje: "Para marcarla perdida hace falta el motivo (precio, tiempo, eligió otra cosa…).", campo: "motivo_perdida" };
+  if (c.a === "perdido") {
+    if (!esMotivoPerdida(c.motivoPerdidaClave)) {
+      return { mensaje: `Para marcarla perdida elige el motivo: ${Object.keys(MOTIVOS_PERDIDA).join(", ")}.`, campo: "motivo_perdida_clave" };
+    }
+    if (c.motivoPerdidaClave === "otro" && !c.motivoPerdida?.trim()) {
+      return { mensaje: "Con motivo «otro», escribe cuál en motivo_perdida.", campo: "motivo_perdida" };
+    }
   }
   if (estaAbierta(c.a)) {
     if (!c.proximoPaso?.trim()) return { mensaje: "Una oportunidad abierta necesita un próximo paso.", campo: "proximo_paso" };

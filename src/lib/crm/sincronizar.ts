@@ -5,6 +5,7 @@ import type { Actor } from "./actor";
 import { avanceAutomatico, type Etapa, etapaDesdeLegado, estaAbierta } from "./etapas";
 import { crearOportunidad, moverEtapa } from "./oportunidades";
 import { crearPersona, enlazar, normalizarCorreo, normalizarWhatsapp, personaPorRef } from "./personas";
+import { adivinarMotivoPerdida } from "./listas-venta";
 
 /**
  * Backfill: lo que vive en las tablas viejas (leads, citas, seguimiento,
@@ -98,6 +99,7 @@ async function deLeadsYCitas(actor: Actor | null, r: Resumen, ahora: number) {
           etapa: propuesta,
           proximoPaso: cerrada ? null : p.proximo,
           proximoPasoAt: cerrada ? null : fechaProxima(p, ahora),
+          motivoPerdidaClave: propuesta === "perdido" ? adivinarMotivoPerdida(p.seguimiento?.nota) : null,
           motivoPerdida: propuesta === "perdido" ? p.seguimiento?.nota?.trim() || "Marcada perdida en el panel viejo, sin motivo escrito." : null,
           origen: p.origen,
           claveLegado: p.clave,

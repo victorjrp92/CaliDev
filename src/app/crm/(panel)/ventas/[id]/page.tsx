@@ -11,7 +11,8 @@ import { listarMensajes, listarPlantillas } from "@/lib/crm/mensajes";
 import { notasDe } from "@/lib/crm/notas";
 import { historialDe, oportunidadPorId } from "@/lib/crm/oportunidades";
 import { actorDePagina, tiene } from "@/lib/crm/pagina";
-import { personaPorId } from "@/lib/crm/personas";
+import { ORIGENES } from "@/lib/crm/listas-venta";
+import { lineaDeTiempo, personaPorId } from "@/lib/crm/personas";
 import { listarUsuarios } from "@/lib/crm/usuarios";
 import { Registro } from "../../auditoria/registro";
 import { BarraSeccion } from "../../barra-seccion";
@@ -23,6 +24,7 @@ import { FilaEnlace } from "../../fila-enlace";
 import { ListaNotas } from "../../notas/lista-notas";
 import { Seccion } from "../../seccion";
 import { SinPermiso } from "../../sin-permiso";
+import { HistorialLead } from "../historial-lead";
 import { Descuento } from "./descuento";
 import { EditarOportunidad } from "./editar-oportunidad";
 import { MoverEtapa } from "./mover-etapa";
@@ -37,7 +39,7 @@ export default async function OportunidadPagina({ params }: { params: Promise<{ 
   const o = Number.isInteger(id) && id > 0 ? await oportunidadPorId(id) : null;
   if (!o) notFound();
   const verCorreos = tiene(a, "contactos:leer");
-  const [historial, notas, auditoria, usuarios, contratos, mensajes, plantillas, persona] = await Promise.all([
+  const [historial, notas, auditoria, usuarios, contratos, mensajes, plantillas, persona, hitos] = await Promise.all([
     historialDe(id),
     tiene(a, "notas:leer") ? notasDe("oportunidad", id) : Promise.resolve(null),
     tiene(a, "auditoria:leer") ? listarAuditoria({ entidad: "oportunidad", id: String(id), limite: 100 }) : Promise.resolve(null),
@@ -46,6 +48,7 @@ export default async function OportunidadPagina({ params }: { params: Promise<{ 
     verCorreos ? listarMensajes(a, { oportunidadId: id }) : Promise.resolve(null),
     verCorreos ? listarPlantillas(a, { canal: "correo" }) : Promise.resolve(null),
     verCorreos && o.persona_id ? personaPorId(o.persona_id) : Promise.resolve(null),
+    verCorreos && o.persona_id ? lineaDeTiempo(o.persona_id, 100) : Promise.resolve(null),
   ]);
   const escribir = tiene(a, "ventas:escribir");
   // Sin precio de lista publicado no hay con qué cotizar: se dice en Productos, aquí no se muestra el formulario.
@@ -60,7 +63,9 @@ export default async function OportunidadPagina({ params }: { params: Promise<{ 
     ...(o.descuento_pct !== null ? [["Descuento", `${Number(o.descuento_pct)} %`] as [string, React.ReactNode]] : []),
     ...(o.descuento_pct !== null && o.descuento_motivo ? [["Motivo del descuento", o.descuento_motivo] as [string, React.ReactNode]] : []),
     ["Responsable", o.responsable ?? "—"],
-    ["Origen", o.origen ?? "—"],
+    ["Origen", o.origen ? (
+      <>{ORIGENES[o.origen]}{o.origen_detalle && <span className="nota ml-1.5">{o.origen_detalle}</span>}</>
+    ) : "—"],
   ];
 
   return (
@@ -75,7 +80,7 @@ export default async function OportunidadPagina({ params }: { params: Promise<{ 
       <Cuerpo>
       <dl className="bloque grid grid-cols-2 gap-x-6 gap-y-4 px-[18px] py-4 sm:grid-cols-3">
         {datos.map(([k, v]) => (
-          <div key={k} className="flex min-w-0 flex-col gap-0.5"><dt className="nota">{k}</dt><dd className="cifra truncate text-[15px]">{v}</dd></div>
+          <div key={k} className="flex min-w-0 flex-col gap-0.5"><dt className="nota">{k}</dt><dd className="cifra min-w-0 truncate text-[15px]">{v}</dd></div>
         ))}
       </dl>
       {o.proximo_paso && o.motivo_perdida && <p className="text-[15px]">Motivo de pérdida: {o.motivo_perdida}</p>}
@@ -112,10 +117,12 @@ export default async function OportunidadPagina({ params }: { params: Promise<{ 
             </Seccion>
           )}
           {mensajes && plantillas && (
-            <Seccion titulo="Correos" cuenta={new Set(mensajes.map((m) => m.hilo)).size || null}>
-              <Correos mensajes={mensajes} correo={persona?.correo ?? null} oportunidadId={o.id} plantillas={plantillas.filter((x) => !(x.categoria === "comercial" ? persona?.baja_comercial_at : persona?.baja_servicio_at))} vendedor={a.usuario.nombre} puedeEnviar={tiene(a, "mensajes:enviar")}
-                persona={persona ? { id: persona.id, nombre: persona.nombre, empresa: persona.empresa, bajaComercial: !!persona.baja_comercial_at, bajaServicio: !!persona.baja_servicio_at } : null} />
-            </Seccion>
+            <div id="correos" className="min-w-0 scroll-mt-4">
+              <Seccion titulo="Correos" cuenta={new Set(mensajes.map((m) => m.hilo)).size || null}>
+                <Correos mensajes={mensajes} correo={persona?.correo ?? null} oportunidadId={o.id} plantillas={plantillas.filter((x) => !(x.categoria === "comercial" ? persona?.baja_comercial_at : persona?.baja_servicio_at))} vendedor={a.usuario.nombre} puedeEnviar={tiene(a, "mensajes:enviar")}
+                  persona={persona ? { id: persona.id, nombre: persona.nombre, empresa: persona.empresa, bajaComercial: !!persona.baja_comercial_at, bajaServicio: !!persona.baja_servicio_at } : null} />
+              </Seccion>
+            </div>
           )}
           <Seccion titulo="Notas" cuenta={notas?.length}>
             {notas === null ? <SinPermiso que="las notas" /> : <ListaNotas notas={notas} entidad="oportunidad" id={o.id} escribir={tiene(a, "notas:escribir")} />}
@@ -125,25 +132,31 @@ export default async function OportunidadPagina({ params }: { params: Promise<{ 
           {escribir && (
             <Seccion titulo="Datos">
               <details className="bloque px-4 py-3">
-                <summary className="cursor-pointer select-none font-semibold text-[var(--acento-texto)]">Editar título, responsable{tiene(a, "precio:fijar") ? " y precio" : ""}</summary>
+                <summary className="cursor-pointer select-none font-semibold text-[var(--acento-texto)]">Editar título, responsable, origen{tiene(a, "precio:fijar") ? " y precio" : ""}</summary>
                 <div className="mt-4">
                   <EditarOportunidad id={o.id} precio={tiene(a, "precio:fijar")}
                     usuarios={usuarios.filter((u) => u.tipo === "humano" && u.activo).map((u) => ({ id: u.id, nombre: u.nombre }))}
-                    inicial={{ titulo: o.titulo, valor_arranque: o.valor_arranque ? String(Number(o.valor_arranque)) : "", valor_mensual: o.valor_mensual ? String(Number(o.valor_mensual)) : "", moneda: o.moneda, responsable_id: o.responsable_id ? String(o.responsable_id) : "" }} />
+                    inicial={{ titulo: o.titulo, valor_arranque: o.valor_arranque ? String(Number(o.valor_arranque)) : "", valor_mensual: o.valor_mensual ? String(Number(o.valor_mensual)) : "", moneda: o.moneda, responsable_id: o.responsable_id ? String(o.responsable_id) : "", origen: o.origen ?? "" }} />
                 </div>
               </details>
             </Seccion>
           )}
-          <Seccion titulo="Historial de etapas" cuenta={historial.length}>
-            <ol className="bloque flex flex-col divide-y divide-[var(--linea)]">
-              {historial.map((h, i) => (
-                <li key={i} className="px-4 py-2.5 text-[14px]">
-                  <span className="font-medium">{h.de ? `${nombreEtapa(h.de)} → ` : "Nace en "}{nombreEtapa(h.a)}</span>
-                  <span className="nota block">{fechaHora(h.at)} · {h.usuario ?? "sistema"}</span>
-                </li>
-              ))}
-            </ol>
-          </Seccion>
+          {hitos ? (
+            <Seccion titulo="Historial" cuenta={hitos.length}>
+              {hitos.length ? <HistorialLead hitos={hitos} /> : <p className="nota px-1">Todavía no ha pasado nada con esta persona.</p>}
+            </Seccion>
+          ) : (
+            <Seccion titulo="Historial de etapas" cuenta={historial.length}>
+              <ol className="bloque flex flex-col divide-y divide-[var(--linea)]">
+                {historial.map((h, i) => (
+                  <li key={i} className="px-4 py-2.5 text-[14px]">
+                    <span className="font-medium">{h.de ? `${nombreEtapa(h.de)} → ` : "Nace en "}{nombreEtapa(h.a)}</span>
+                    <span className="nota block">{fechaHora(h.at)} · {h.usuario ?? "sistema"}</span>
+                  </li>
+                ))}
+              </ol>
+            </Seccion>
+          )}
           {auditoria && <Registro filas={auditoria} />}
         </div>
       </div>

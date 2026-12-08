@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { type Etapa, ETAPAS, ETAPAS_ABIERTAS, NOMBRE_ETAPA } from "@/lib/crm/etapas";
 import { llamar } from "@/lib/crm/llamar";
+import { MOTIVOS_PERDIDA } from "@/lib/crm/listas-venta";
 import { useAccion } from "@/lib/crm/use-accion";
 import { Campo } from "../../campo";
 
@@ -16,15 +17,23 @@ export function MoverEtapa({ id, etapa, paso, fecha, puedeGanar }: { id: number;
   const [proximo, setProximo] = useState(paso ?? "");
   const [at, setAt] = useState(fecha);
   const [motivo, setMotivo] = useState("");
+  const [detalle, setDetalle] = useState("");
+  const [errorLocal, setErrorLocal] = useState<string | null>(null);
   const { enviando, error, correr } = useAccion();
   const abierta = ETAPAS_ABIERTAS.includes(a);
   const opciones = ETAPAS.filter((e) => e !== "ganado" || puedeGanar || etapa === "ganado");
 
   async function guardar(ev: React.FormEvent) {
     ev.preventDefault();
+    setErrorLocal(null);
     const cuerpo: Record<string, unknown> = { a };
     if (abierta) Object.assign(cuerpo, { proximo_paso: proximo, proximo_paso_at: at });
-    if (a === "perdido") cuerpo.motivo_perdida = motivo;
+    if (a === "perdido") {
+      if (!motivo) return setErrorLocal(`Para marcarla perdida elige el motivo: ${Object.keys(MOTIVOS_PERDIDA).join(", ")}.`);
+      if (motivo === "otro" && !detalle.trim()) return setErrorLocal("Con motivo «otro», escribe cuál.");
+      cuerpo.motivo_perdida_clave = motivo;
+      if (detalle.trim()) cuerpo.motivo_perdida = detalle.trim();
+    }
     await correr(() => llamar("POST", `/oportunidades/${id}/etapa`, cuerpo));
   }
 
@@ -42,13 +51,21 @@ export function MoverEtapa({ id, etapa, paso, fecha, puedeGanar }: { id: number;
         </>
       )}
       {a === "perdido" && (
-        <Campo etiqueta="Motivo" className="sm:col-span-2" ayuda="Precio, tiempo, eligió otra cosa… Sirve para aprender, no para culpar.">
-          <input required maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} className="campo" />
-        </Campo>
+        <>
+          <Campo etiqueta="Motivo" className="sm:col-span-2" ayuda="Sirve para aprender, no para culpar.">
+            <select required value={motivo} onChange={(e) => setMotivo(e.target.value)} className="campo">
+              <option value="">Elige el motivo</option>
+              {Object.entries(MOTIVOS_PERDIDA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </Campo>
+          <Campo etiqueta={motivo === "otro" ? "¿Cuál?" : "Detalle (opcional)"} className="sm:col-span-2">
+            <input required={motivo === "otro"} maxLength={500} value={detalle} onChange={(e) => setDetalle(e.target.value)} className="campo" />
+          </Campo>
+        </>
       )}
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
         <button type="submit" disabled={enviando} className="boton-principal">{enviando ? "Guardando…" : a === etapa ? "Guardar próximo paso" : `Mover a ${NOMBRE_ETAPA[a]}`}</button>
-        {error && <p role="alert" className="text-[14px] text-[var(--peligro)]">{error}</p>}
+        {(errorLocal || error) && <p role="alert" className="text-[14px] text-[var(--peligro)]">{errorLocal || error}</p>}
       </div>
     </form>
   );

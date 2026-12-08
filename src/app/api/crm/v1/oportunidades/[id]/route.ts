@@ -35,6 +35,7 @@ export const PATCH = api<P>(async (request, ctx) => {
     const v = entero(b, k);
     if (v !== undefined) c[campo] = v;
   }
+  if ("origen" in b) c.origen = texto(b, "origen", { max: 40 }) ?? null;
   const paso = texto(b, "proximo_paso", { max: 300 });
   const fecha = texto(b, "proximo_paso_at");
   if ((paso === undefined) !== (fecha === undefined)) {

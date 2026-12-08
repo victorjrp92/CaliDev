@@ -8,6 +8,7 @@ import { MetaSemana } from "./meta-semana";
 import { PanelAtencion } from "./panel-atencion";
 import { PanelCitas } from "./panel-citas";
 import { PanelFinanzas } from "./panel-finanzas";
+import { PanelVentas } from "./panel-ventas";
 
 export const metadata: Metadata = { title: "Hoy" };
 
@@ -18,7 +19,7 @@ export default async function Hoy({ searchParams }: Props) {
   const sp = await searchParams;
   const equipo = sp.vista === "equipo";
   const a = await actorDePagina();
-  const h = await hoy(a);
+  const h = await hoy(a, { mias: !equipo });
   const yo = a.usuario.id;
   const tareas = h.tareas && !equipo ? h.tareas.filter((t) => t.asignada_a === null || t.asignada_a === yo) : h.tareas;
   return (
@@ -36,6 +37,7 @@ export default async function Hoy({ searchParams }: Props) {
           <PanelCitas citas={h.citas} sinHora={h.citas_sin_hora} />
           <PanelAtencion h={h} yo={yo} tareas={tareas} />
         </div>
+        {h.ventas && <PanelVentas v={h.ventas} ahora={new Date(h.ahora)} equipo={equipo} />}
         {h.finanzas && <PanelFinanzas f={h.finanzas} />}
         {h.embudo && <MetaSemana e={h.embudo} />}
       </Cuerpo>

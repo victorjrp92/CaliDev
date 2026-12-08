@@ -107,8 +107,8 @@ No necesita Claude. La IA de apoyo (borradores, resumen del hilo, clasificar res
 | `crm_mensajes` | Un mensaje por fila, de los dos canales. Campos: canal (`whatsapp`/`correo`), sentido (entrante/saliente), persona, oportunidad, autor (usuario o agente), asunto, cuerpo, plantilla, estado (enviado, entregado, leído, falló, rebotó), id del proveedor, hilo. Idempotente por id del proveedor (los webhooks reintentan). |
 | `crm_plantillas` | Texto con variables (`{nombre}`, `{empresa}`…), por canal y etapa. En WhatsApp, además: nombre aprobado en Meta, categoría e idioma. Se siembran con los «mensajes sugeridos» de `etapas-guia.ts`. |
 | `crm_personas.baja_comercial_at`, `baja_servicio_at`, `baja_whatsapp_at`, `baja_origen` | Fecha y origen de cada baja (§4.1). Con baja, la API rechaza el envío de esa categoría (409), sin excepción. |
-| `crm_oportunidades.origen` | inbound, referido, prospección, evento, otro. La fase 2 aprende de esto. |
-| `crm_oportunidades.resultado` + motivo | Ya existe el motivo de pérdida; se vuelve obligatorio y de lista cerrada + «Otro». |
+| `crm_oportunidades.origen` (+ `origen_detalle`) | Instagram, web, WhatsApp, correo, referido, prospección, evento, otro (§6.1). La fase 2 aprende de esto. |
+| `crm_oportunidades.motivo_perdida_clave` | Motivo de pérdida de lista cerrada + «Otro» (§6.1). |
 | Entrante de un número o correo desconocido | Crea la persona y un lead «nuevo contacto» asignado a quien recibe. |
 
 La línea de tiempo de la persona (`lineaDeTiempo`) suma `crm_mensajes`.
@@ -160,6 +160,15 @@ La línea de tiempo de la persona (`lineaDeTiempo`) suma `crm_mensajes`.
 3. Leads sin próximo paso.
 4. Fríos: X días sin contacto en su etapa (límite de `etapas-guia.ts`).
 5. Su embudo de la semana: contactados, respondieron, reuniones, propuestas, ganados.
+
+### 6.1 Construido (ola 3, 8-dic-2026)
+
+- **Ficha del lead = el panel lateral que ya existía en el tablero** (no una pantalla nueva). En Venta suma, arriba: correo (`mailto:`) y WhatsApp (`wa.me`) tocables, el aviso de baja comercial, el próximo paso con fecha y «Venció» en rojo, y el **Historial** de la persona (últimos 8 hitos: correos, respuestas, notas, cambios de etapa, citas, contratos, DMs). «Escribir correo» lleva a la sección Correos de la ficha completa. En la ficha completa, «Historial de etapas» pasa a ser el historial unificado.
+- **Origen de lista cerrada** (`listas-venta.ts`): Instagram, Web, WhatsApp, Correo, Referido, Prospección, Evento, Otro. Más fino que «inbound» de §5 porque la fase 2 necesita saber qué canal entrante rinde. Lo que llega escrito a mano (sincronización, API) se lleva a la lista y el texto original queda en `origen_detalle`; editado a mano, solo de la lista. Las oportunidades viejas se migraron igual.
+- **Motivo de pérdida de lista cerrada:** Precio, Ya usa otra cosa, Eligió a otro proveedor, No es el momento, Dejó de responder, No califica, Otro (obligatorio escribir cuál). Clave en `motivo_perdida_clave`; `motivo_perdida` queda como texto para leer. Las perdidas viejas se clasificaron por palabras clave (lo que no encajó, «otro» con su texto). La base lo exige con CHECK. El agente de resumen propone la clave; una propuesta vieja sin clave entra como «otro».
+- **«Leads sin próximo paso» no puede existir:** la base ya exige próximo paso con fecha a toda oportunidad abierta. En su lugar, Hoy muestra **«Contactos sin oportunidad»** (personas que nadie está trabajando, sin baja comercial), con botón para crearla.
+- **Hoy · Ventas** («Mi día» = lo suyo y lo que no es de nadie; «Todo el equipo» = todo): respondieron y no les has contestado (último mensaje de la persona es suyo; un intento fallido no cuenta como respuesta), vence hoy, contactos sin oportunidad y **Tu semana** (contactados = personas a las que él escribió; respondieron; reuniones = 1.ª o 2.ª llamada hecha; propuestas; ganados — de las oportunidades que él lleva). «Mi día» también filtra «Próximo paso vencido» y «Se están enfriando».
+- **Fuera de esta ola:** resumen del hilo y «Borrador con IA» (§7); WhatsApp en el historial (cuando haya línea y API).
 
 ## 7. IA de apoyo (servidor, modelo barato)
 
