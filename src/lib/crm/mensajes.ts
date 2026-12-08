@@ -48,6 +48,8 @@ export type Mensaje = {
   estado: "enviando" | "enviado" | "fallo" | "recibido";
   error: string | null;
   proveedor_id: string | null;
+  /** El flujo de agente que lo envió solo (ola 4); null = lo escribió una persona. */
+  flujo: string | null;
   created_at: string;
 };
 
@@ -229,6 +231,16 @@ export type NuevoCorreo = { personaId?: unknown; oportunidadId?: unknown; asunto
 
 export async function enviarCorreoA(actor: Actor, d: NuevoCorreo): Promise<Mensaje> {
   exigir(actor, "mensajes:enviar");
+  return despacharCorreo(actor, d);
+}
+
+/**
+ * El envío sin la comprobación de `mensajes:enviar`. Solo para `envio-flujo.ts`:
+ * un agente escribe solo cuando Victor aprobó el flujo, y eso lo comprueba
+ * quien llama (flujo activo, versión aprobada, tope semanal, consentimiento).
+ * `flujo` queda en el mensaje; `vendedor` null firma «el equipo de Calidev».
+ */
+export async function despacharCorreo(actor: Actor, d: NuevoCorreo, o: { flujo?: string; vendedor?: string | null } = {}): Promise<Mensaje> {
   const personaId = Number(d.personaId);
   if (!Number.isInteger(personaId)) throw new ErrorCrm(400, "campo_requerido", "Falta persona_id.", "persona_id");
   const p = await personaPorId(personaId);
@@ -256,7 +268,7 @@ export async function enviarCorreoA(actor: Actor, d: NuevoCorreo): Promise<Mensa
   }
   hilo ??= nuevoHilo();
 
-  const datos = { nombre: p.nombre, empresa: p.empresa, vendedor: actor.usuario.nombre };
+  const datos = { nombre: p.nombre, empresa: p.empresa, vendedor: "vendedor" in o ? o.vendedor : actor.usuario.nombre };
   const asunto = rellenar(typeof d.asunto === "string" ? d.asunto.trim().slice(0, 200) : "", datos);
   const cuerpo = rellenar(typeof d.cuerpo === "string" ? d.cuerpo.trim().slice(0, 10000) : "", datos);
   if (!asunto) throw new ErrorCrm(400, "campo_requerido", "Falta el asunto.", "asunto");
@@ -264,8 +276,8 @@ export async function enviarCorreoA(actor: Actor, d: NuevoCorreo): Promise<Mensa
 
   const de = remitenteDe(actor);
   const ins = await sql<{ id: number }>`
-    INSERT INTO crm_mensajes (canal, sentido, categoria, persona_id, oportunidad_id, autor_id, hilo, de, para, asunto, cuerpo, plantilla_id, estado)
-    VALUES ('correo', 'saliente', ${categoria}, ${personaId}, ${oportunidadId}, ${actor.usuario.id}, ${hilo}, ${de}, ${para}, ${asunto}, ${cuerpo}, ${plantillaId}, 'enviando')
+    INSERT INTO crm_mensajes (canal, sentido, categoria, persona_id, oportunidad_id, autor_id, hilo, de, para, asunto, cuerpo, plantilla_id, estado, flujo)
+    VALUES ('correo', 'saliente', ${categoria}, ${personaId}, ${oportunidadId}, ${actor.usuario.id}, ${hilo}, ${de}, ${para}, ${asunto}, ${cuerpo}, ${plantillaId}, 'enviando', ${o.flujo ?? null})
     RETURNING id`;
   const id = ins.rows[0].id;
 
@@ -284,7 +296,7 @@ export async function enviarCorreoA(actor: Actor, d: NuevoCorreo): Promise<Mensa
     throw new ErrorCrm(502, "correo_fallo", "El correo no salió (Resend lo rechazó o no respondió). Quedó en el historial como fallido; vuelve a intentarlo.");
   }
   const m = (await mensajePorId(id))!;
-  await auditar(actor, "enviar_correo", "mensaje", id, null, { persona_id: personaId, oportunidad_id: oportunidadId, asunto, hilo });
+  await auditar(actor, "enviar_correo", "mensaje", id, null, { persona_id: personaId, oportunidad_id: oportunidadId, asunto, hilo, flujo: o.flujo ?? null });
   return m;
 }
 

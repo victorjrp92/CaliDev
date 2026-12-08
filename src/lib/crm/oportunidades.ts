@@ -74,7 +74,8 @@ export async function listarOportunidades(f: { etapa?: string | null; abiertas?:
       AND (${f.vencenAntes ?? null}::timestamptz IS NULL OR o.proximo_paso_at < ${f.vencenAntes ?? null})
       AND (${f.vencenDesde ?? null}::timestamptz IS NULL OR o.proximo_paso_at >= ${f.vencenDesde ?? null})
       AND (${f.deONadie ?? null}::int IS NULL OR o.responsable_id IS NULL OR o.responsable_id = ${f.deONadie ?? null})
-    ORDER BY o.proximo_paso_at ASC NULLS LAST, o.id DESC LIMIT ${lim}`;
+    -- Con deONadie, lo suyo antes que lo de nadie: muchos leads sin responsable (los sincronizados de IG) no tapan los propios.
+    ORDER BY COALESCE(o.responsable_id = ${f.deONadie ?? null}::int, FALSE) DESC, o.proximo_paso_at ASC NULLS LAST, o.id DESC LIMIT ${lim}`;
   return r.rows;
 }
 

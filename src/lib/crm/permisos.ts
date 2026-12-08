@@ -51,6 +51,11 @@ export const PERMISOS = [
   // 8-dic-2026: escribir a una persona desde el CRM (correo; luego WhatsApp) y editar las plantillas.
   "mensajes:enviar",
   "plantillas:editar",
+  // 8-dic-2026, ola 4: los flujos de los agentes. Aprobar (que un agente envíe
+  // solo) es solo del dueño; editar el texto o escribir una novedad, del equipo.
+  "flujos:editar",
+  "flujos:aprobar",
+  "novedades:escribir",
 ] as const;
 
 export type Permiso = (typeof PERMISOS)[number];
@@ -69,14 +74,17 @@ export const PROHIBIDOS_AGENTE: readonly Permiso[] = [
   "descuento:aplicar",
   "comisiones:configurar",
   "mensajes:enviar", // un agente que quiera escribir pasa por Aprobaciones
+  "flujos:aprobar",
+  "flujos:editar",
 ];
 
 const TODOS = new Set<Permiso>(PERMISOS);
 
 export const ROLES: Record<Rol, ReadonlySet<Permiso>> = {
   dueno: TODOS,
-  // Karen: todo lo operativo, incluido aprobar. No gestiona usuarios ni claves ajenas, ni las reglas de comisión.
-  socia: new Set(PERMISOS.filter((p) => p !== "usuarios:gestionar" && p !== "claves:gestionar" && p !== "comisiones:configurar")),
+  // Karen: todo lo operativo, incluido aprobar. No gestiona usuarios ni claves ajenas, ni las reglas de
+  // comisión, ni aprueba los flujos con los que un agente escribe solo (Victor, 8-dic-2026: «solo yo»).
+  socia: new Set(PERMISOS.filter((p) => !(["usuarios:gestionar", "claves:gestionar", "comisiones:configurar", "flujos:aprobar"] as Permiso[]).includes(p))),
   // El vendedor: todos los leads y todo lo operativo; de Finanzas solo lo suyo
   // (`finanzas:propias`, filtrado en la API). No fija precios a mano: cotiza con
   // el precio de lista y un descuento con tope; lo que pase del tope va a Aprobaciones.

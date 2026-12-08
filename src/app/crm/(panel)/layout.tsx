@@ -20,7 +20,7 @@ export default async function Panel({ children }: { children: React.ReactNode })
     : 0;
   return (
     <div className="marco">
-      <MenuLateral nombre={a.usuario.nombre} rol={NOMBRE_ROL[a.usuario.rol] ?? a.usuario.rol} pendientes={pendientes} agentes={tiene(a, "claves:propias")} finanzas={tiene(a, "finanzas:leer")} propias={tiene(a, "finanzas:propias")} />
+      <MenuLateral nombre={a.usuario.nombre} rol={NOMBRE_ROL[a.usuario.rol] ?? a.usuario.rol} pendientes={pendientes} agentes={tiene(a, "claves:propias")} flujos={tiene(a, "flujos:editar")} finanzas={tiene(a, "finanzas:leer")} propias={tiene(a, "finanzas:propias")} />
       <main className="principal">{children}</main>
     </div>
   );

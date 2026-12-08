@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { diaLargo } from "@/lib/crm/formato";
 import { hoy } from "@/lib/crm/hoy";
-import { actorDePagina } from "@/lib/crm/pagina";
+import { actorDePagina, tiene } from "@/lib/crm/pagina";
 import { BarraSeccion } from "../barra-seccion";
 import { Cuerpo } from "../cuerpo";
 import { MetaSemana } from "./meta-semana";
@@ -37,7 +37,7 @@ export default async function Hoy({ searchParams }: Props) {
           <PanelCitas citas={h.citas} sinHora={h.citas_sin_hora} />
           <PanelAtencion h={h} yo={yo} tareas={tareas} />
         </div>
-        {h.ventas && <PanelVentas v={h.ventas} ahora={new Date(h.ahora)} equipo={equipo} />}
+        {h.ventas && <PanelVentas v={h.ventas} ahora={new Date(h.ahora)} equipo={equipo} puedeEnviar={tiene(a, "mensajes:enviar")} puedeDescartar={tiene(a, "ventas:escribir")} />}
         {h.finanzas && <PanelFinanzas f={h.finanzas} />}
         {h.embudo && <MetaSemana e={h.embudo} />}
       </Cuerpo>

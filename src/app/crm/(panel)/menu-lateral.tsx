@@ -19,7 +19,7 @@ function iniciales(nombre: string) {
  * enlace hasta que la sección exista. En el teléfono el menú se vuelve una
  * fila que se desplaza de lado.
  */
-export function MenuLateral({ nombre, rol, pendientes, agentes, finanzas, propias }: { nombre: string; rol: string; pendientes: number; agentes: boolean; finanzas: boolean; propias: boolean }) {
+export function MenuLateral({ nombre, rol, pendientes, agentes, flujos, finanzas, propias }: { nombre: string; rol: string; pendientes: number; agentes: boolean; flujos: boolean; finanzas: boolean; propias: boolean }) {
   const ruta = usePathname();
   const nav = useRef<HTMLElement>(null);
   // En el teléfono el menú es una fila que se desplaza: la sección activa tiene que quedar a la vista.
@@ -53,7 +53,11 @@ export function MenuLateral({ nombre, rol, pendientes, agentes, finanzas, propia
       items: [{ href: "/crm/clientes", texto: "Clientes", icono: "maletin" }],
     },
   ];
-  if (agentes) grupos.push({ titulo: "Equipo", items: [{ href: "/crm/agentes", texto: "Agentes", icono: "robot" }] });
+  const equipo: Item[] = [
+    ...(agentes ? [{ href: "/crm/agentes", texto: "Agentes", icono: "robot" } as Item] : []),
+    ...(flujos ? [{ href: "/crm/flujos", texto: "Flujos", icono: "robot" } as Item] : []),
+  ];
+  if (equipo.length) grupos.push({ titulo: "Equipo", items: equipo });
 
   return (
     <aside className="lateral">

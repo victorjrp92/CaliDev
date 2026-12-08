@@ -179,6 +179,33 @@ La línea de tiempo de la persona (`lineaDeTiempo`) suma `crm_mensajes`.
   - Lo demás solo sugiere: «parece objeción de precio».
 - Un agente que quiera enviar algo va a Aprobaciones, como hoy (§1.3 de `spec.md`).
 
+### 7.1 Construido (ola 4, 8-dic-2026): flujos de los agentes
+
+Victor pidió agentes que recuerden a quien no usa la app, manden novedades y artículos del blog y ayuden a vender, aprobando él solo («solo yo»). La idea: **Victor aprueba un flujo una vez (texto, a quién, cada cuánto) y el agente envía solo dentro de eso**. Lo que salga de un flujo sigue yendo a Aprobaciones.
+
+| Flujo | A quién | Qué hace | Tipo |
+|---|---|---|---|
+| Seguimiento de ventas | Leads abiertos con correo, sin movimiento en `dias` (sin mensajes, sin cambios, sin próximo paso futuro) | **Solo deja un borrador** en Hoy («Borradores listos») con la plantilla de su etapa; lo envía quien vende con un clic (o lo retoca o descarta). No necesita aprobación porque no envía. | comercial |
+| Adopción | Proyectos activos «entregado sin uso» o «en riesgo» según `crm_uso_diario` | Sin uso: correo de ayuda; si a los `dias` sigue igual y no contestó, **tarea de llamar** al responsable; luego, correo otra vez. En riesgo: solo tarea (llamar, no escribir). Pausados, no. | servicio |
+| Novedades | Clientes activos o en arranque del producto de la novedad (o de todos) | El equipo escribe 2–3 líneas en Flujos → Novedades; **Victor aprueba cada novedad**; sale una vez por persona durante `dias`. Descartar frena lo que falte. | servicio |
+| Blog | Quien marcó «quiere recibir novedades y artículos del blog» en su ficha, sin baja comercial | Artículo nuevo en español (`content/blog`, publicado en los últimos `dias`): correo corto con título, resumen y enlace. | comercial |
+
+**Reglas que valen para todos (`envio-flujo.ts`):**
+- Solo envía con el flujo **activo y su versión actual aprobada por el dueño** (`flujos:aprobar`, que la socia no tiene). Cambiar asunto, texto o días sube la versión y lo deja sin aprobar; encender o apagar no.
+- **Tope: un correo por persona cada 7 días, sumando todo** (humanos y agentes; un correo fallido no cuenta; una tarea de llamar no cuenta). Lo que choca con el tope sale otro día.
+- No se repite: (flujo, persona, cosa) es único. La reserva se hace antes de enviar en una sola sentencia con el tope; si Resend falla se borra y se reintenta al día siguiente.
+- Respeta la baja del tipo del flujo; el blog además exige consentimiento.
+- Cupo por corrida del cron: 40 correos, 0,6 s entre uno y otro (Resend admite 2 por segundo; la función tiene 60 s). Con muchos destinatarios, una novedad tarda varios días en salir completa.
+- Los envíos quedan en el historial de la persona con `flujo` y autor el agente (`Agente de adopción`…), con remitente genérico.
+
+**Pantallas:** Equipo → **Flujos** (dueño y socia): los cuatro flujos con estado («Enviando solo», «Falta aprobar», «Apagado», «Deja borradores»), texto editable con sus variables y «Aprobar versión» solo para Victor; pestaña **Novedades**. Hoy → **Borradores listos**. Ficha de la persona → casilla «Quiere recibir novedades y artículos del blog».
+
+**Pendiente de esta ola:**
+- La casilla «quiero recibir novedades» en los formularios de la web (hoy solo se marca a mano en el CRM). Falta que Victor decida el texto y si va marcada o no (en la UE no puede ir premarcada).
+- Que el agente del blog sugiera artículos al vendedor para sus leads.
+- Verificar en Vercel que la función del cron lleva `content/blog` (`outputFileTracingIncludes` en `next.config.ts`): no verificado hasta el primer despliegue.
+- WhatsApp en los flujos, cuando haya línea y API.
+
 ## 8. Compuertas (se ven fallar antes de construir)
 
 - ~~El vendedor recibe 404 en la ficha de un lead ajeno~~ — anulada: Victor decidió que ve **todos** los leads (§2). Lo que es solo suyo son las comisiones: otro vendedor recibe 404 en una comisión ajena.

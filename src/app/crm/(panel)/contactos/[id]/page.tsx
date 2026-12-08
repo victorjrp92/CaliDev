@@ -19,6 +19,7 @@ import { Vacio } from "../../vacio";
 import { FilaOportunidad } from "../../ventas/fila-oportunidad";
 import { BajaPersona } from "./baja-persona";
 import { EditarPersona } from "./editar-persona";
+import { NovedadesPersona } from "./novedades-persona";
 
 export const metadata: Metadata = { title: "Persona" };
 
@@ -60,6 +61,7 @@ export default async function PersonaPagina({ params }: { params: Promise<{ id: 
 
       <BajaPersona id={p.id} comercialAt={iso(p.baja_comercial_at)} servicioAt={iso(p.baja_servicio_at)} origen={p.baja_origen}
         puedeMarcar={tiene(a, "contactos:escribir")} puedeQuitar={tiene(a, "usuarios:gestionar")} />
+      <NovedadesPersona id={p.id} aceptaAt={iso(p.acepta_novedades_at)} puedeCambiar={tiene(a, "contactos:escribir")} />
 
       {tiene(a, "contactos:escribir") && (
         <details className="bloque px-4 py-3">

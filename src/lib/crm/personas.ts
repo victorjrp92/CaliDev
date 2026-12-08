@@ -24,6 +24,8 @@ export type Persona = {
   baja_servicio_at: string | null;
   baja_whatsapp_at: string | null;
   baja_origen: string | null;
+  /** Marcó «quiero recibir novedades» (ola 4): sin esto el blog no le llega. */
+  acepta_novedades_at: string | null;
   created_at: string;
   updated_at: string;
 };

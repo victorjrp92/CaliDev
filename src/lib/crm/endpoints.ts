@@ -35,6 +35,18 @@ export const ENDPOINTS: Endpoint[] = [
   { metodo: "POST", ruta: "/api/crm/v1/plantillas", permiso: "plantillas:editar", hace: "Nueva plantilla de correo", cuerpo: "{nombre, asunto, cuerpo, etapa?, categoria?: comercial|servicio}" },
   { metodo: "PATCH", ruta: "/api/crm/v1/plantillas/[id]", permiso: "plantillas:editar", hace: "Editar o desactivar una plantilla", cuerpo: "{nombre?, asunto?, cuerpo?, etapa?, categoria?, activa?}" },
   { metodo: "PATCH", ruta: "/api/crm/v1/personas/[id]", permiso: "contactos:escribir", hace: "Editar persona", cuerpo: "{nombre?, correo?, whatsapp?, usuario_ig?, empresa?, notas?}" },
+  { metodo: "POST", ruta: "/api/crm/v1/personas/[id]/novedades", permiso: "contactos:escribir", hace: "Marcar o quitar «quiere recibir novedades y artículos» (sin esto el agente del blog no le escribe)", cuerpo: "{acepta: true|false}" },
+
+  { metodo: "GET", ruta: "/api/crm/v1/flujos", permiso: "contactos:leer", hace: "Los flujos de los agentes (seguimiento, adopcion, novedades, blog): texto, días, versión, si la actual está aprobada y cuántos salieron en 7 días" },
+  { metodo: "PATCH", ruta: "/api/crm/v1/flujos/[tipo]", permiso: "flujos:editar", hace: "Editar un flujo. Cambiar asunto, cuerpo o días sube la versión y lo deja sin aprobar; activo lo enciende o apaga", cuerpo: "{asunto?, cuerpo?, dias?, activo?}" },
+  { metodo: "POST", ruta: "/api/crm/v1/flujos/[tipo]/aprobar", permiso: "flujos:aprobar", hace: "Aprobar la versión leída de un flujo (solo el dueño): desde ahí el agente envía solo. Si cambió, 409", cuerpo: "{version}" },
+  { metodo: "GET", ruta: "/api/crm/v1/novedades", permiso: "contactos:leer", hace: "Novedades de producto con su estado y a cuántos salieron" },
+  { metodo: "POST", ruta: "/api/crm/v1/novedades", permiso: "novedades:escribir", hace: "Escribir una novedad (queda en borrador hasta que el dueño la apruebe)", cuerpo: "{titulo, cuerpo, producto_id?}" },
+  { metodo: "POST", ruta: "/api/crm/v1/novedades/[id]/aprobar", permiso: "flujos:aprobar", hace: "Aprobar una novedad (solo el dueño): el agente la manda a los clientes del producto" },
+  { metodo: "POST", ruta: "/api/crm/v1/novedades/[id]/descartar", permiso: "novedades:escribir", hace: "Descartar una novedad; si estaba aprobada, lo que no haya salido ya no sale" },
+  { metodo: "GET", ruta: "/api/crm/v1/borradores", permiso: "ventas:leer", hace: "Borradores pendientes del agente de seguimiento (?mias=1: de mis oportunidades o de nadie)" },
+  { metodo: "POST", ruta: "/api/crm/v1/borradores/[id]/enviar", permiso: "mensajes:enviar", hace: "Enviar un borrador con el remitente de quien hace clic (se puede retocar)", cuerpo: "{asunto?, cuerpo?}" },
+  { metodo: "POST", ruta: "/api/crm/v1/borradores/[id]/descartar", permiso: "ventas:escribir", hace: "Descartar un borrador" },
 
   { metodo: "GET", ruta: "/api/crm/v1/oportunidades", permiso: "ventas:leer", hace: "Pipeline (?etapa=&abiertas=1&persona_id=&vencidas=1)" },
   { metodo: "POST", ruta: "/api/crm/v1/oportunidades", permiso: "ventas:escribir", hace: "Crear oportunidad (próximo paso con fecha obligatorio si queda abierta)", cuerpo: "{titulo, persona_id?, etapa?, proximo_paso, proximo_paso_at, valor_arranque?, valor_mensual?, moneda?}" },

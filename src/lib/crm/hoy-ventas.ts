@@ -1,6 +1,7 @@
 import { sql } from "@/lib/db";
 import type { Actor } from "./actor";
 import { semanaColombia } from "./agenda";
+import { type Borrador, listarBorradores } from "./borradores";
 import { ETAPAS_ABIERTAS } from "./etapas";
 import { listarOportunidades, type Oportunidad } from "./oportunidades";
 
@@ -36,6 +37,8 @@ export type VentasHoy = {
   /** Personas que no tienen ninguna oportunidad: nadie las está trabajando. */
   sin_oportunidad: { total: number; primeras: SinOportunidad[] };
   semana: SemanaVendedor;
+  /** Borradores del agente de seguimiento para leads que se enfriaron: se envían con un clic (ola 4). */
+  borradores: Borrador[];
 };
 
 const n = async (q: Promise<{ rows: { n: string | number }[] }>) => Number((await q).rows[0]?.n ?? 0);
@@ -102,12 +105,13 @@ export async function semanaVendedor(f: { yo: number; mias: boolean; ahora?: Dat
 
 export async function ventasHoy(actor: Actor, f: { mias: boolean; ahora: Date; finDelDia: Date }): Promise<VentasHoy> {
   const yo = actor.usuario.id;
-  const [resp, hoyMismo, sinOp, semana] = await Promise.all([
+  const [resp, hoyMismo, sinOp, semana, borradores] = await Promise.all([
     respondieron({ yo, mias: f.mias }),
     // Solo la ventana de hoy: con un tope sobre «todo lo que vence antes de esta noche», muchas vencidas viejas dejarían fuera las de hoy.
     listarOportunidades({ abiertas: true, vencenDesde: f.ahora.toISOString(), vencenAntes: f.finDelDia.toISOString(), deONadie: f.mias ? yo : null, limite: 200 }),
     sinOportunidad(),
     semanaVendedor({ yo, mias: f.mias, ahora: f.ahora }),
+    listarBorradores(actor, { deONadie: f.mias ? yo : null }),
   ]);
-  return { respondieron: resp, vencen_hoy: hoyMismo, sin_oportunidad: sinOp, semana };
+  return { respondieron: resp, vencen_hoy: hoyMismo, sin_oportunidad: sinOp, semana, borradores };
 }

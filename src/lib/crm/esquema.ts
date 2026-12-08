@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import { TEXTOS_FLUJO } from "./flujos-textos";
 import { adivinarMotivoPerdida, normalizarOrigen, ORIGENES } from "./listas-venta";
 
 /**
@@ -274,6 +275,7 @@ async function crear() {
   await comisiones();
   await mensajes();
   await listasVenta();
+  await flujos();
 }
 
 /**
@@ -767,4 +769,73 @@ async function listasVenta() {
           ('precio', 'ya_tiene', 'competencia', 'no_es_momento', 'sin_respuesta', 'no_califica', 'otro')));
     EXCEPTION WHEN duplicate_object THEN NULL; END $$`;
   await sql`CREATE INDEX IF NOT EXISTS crm_mensajes_autor ON crm_mensajes (autor_id, created_at)`;
+}
+
+/**
+ * Flujos de los agentes (spec-vendedor §7, ola 4 del 8-dic-2026): Victor aprueba
+ * una vez el texto, a quién y cada cuánto; después el agente envía solo dentro
+ * de eso. Editar el texto sube la versión y deja el flujo sin aprobar.
+ */
+async function flujos() {
+  await sql`ALTER TABLE crm_personas ADD COLUMN IF NOT EXISTS acepta_novedades_at TIMESTAMPTZ`;
+  await sql`ALTER TABLE crm_mensajes ADD COLUMN IF NOT EXISTS flujo TEXT`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_flujos (
+      tipo TEXT PRIMARY KEY CHECK (tipo IN ('seguimiento', 'adopcion', 'novedades', 'blog')),
+      activo BOOLEAN NOT NULL DEFAULT FALSE,
+      asunto TEXT NOT NULL,
+      cuerpo TEXT NOT NULL,
+      dias INT NOT NULL DEFAULT 7 CHECK (dias BETWEEN 1 AND 90),
+      version INT NOT NULL DEFAULT 1,
+      aprobado_version INT,
+      aprobado_por INT REFERENCES crm_usuarios(id),
+      aprobado_at TIMESTAMPTZ,
+      updated_by INT REFERENCES crm_usuarios(id),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`;
+  // Lo que cada flujo ya hizo con cada persona: evita repetir y sostiene el tope semanal.
+  // La fila se reserva ANTES de enviar; si el envío falla se borra.
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_flujo_envios (
+      id BIGSERIAL PRIMARY KEY,
+      flujo TEXT NOT NULL,
+      persona_id INT NOT NULL REFERENCES crm_personas(id),
+      clave TEXT NOT NULL,
+      serie TEXT,
+      mensaje_id BIGINT REFERENCES crm_mensajes(id),
+      tarea_id INT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (flujo, persona_id, clave)
+    )`;
+  await sql`CREATE INDEX IF NOT EXISTS crm_flujo_envios_persona ON crm_flujo_envios (persona_id, created_at)`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_borradores (
+      id SERIAL PRIMARY KEY,
+      flujo TEXT NOT NULL,
+      persona_id INT NOT NULL REFERENCES crm_personas(id),
+      oportunidad_id INT REFERENCES crm_oportunidades(id),
+      asunto TEXT NOT NULL,
+      cuerpo TEXT NOT NULL,
+      estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'enviado', 'descartado')),
+      mensaje_id BIGINT REFERENCES crm_mensajes(id),
+      decidido_por INT REFERENCES crm_usuarios(id),
+      decidido_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS crm_borradores_pendiente ON crm_borradores (oportunidad_id) WHERE estado = 'pendiente'`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_novedades (
+      id SERIAL PRIMARY KEY,
+      producto_id INT REFERENCES crm_productos(id),
+      titulo TEXT NOT NULL,
+      cuerpo TEXT NOT NULL,
+      estado TEXT NOT NULL DEFAULT 'borrador' CHECK (estado IN ('borrador', 'aprobada', 'descartada')),
+      creado_por INT REFERENCES crm_usuarios(id),
+      aprobado_por INT REFERENCES crm_usuarios(id),
+      aprobado_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`;
+  for (const [tipo, asunto, cuerpo] of TEXTOS_FLUJO) {
+    await sql`INSERT INTO crm_flujos (tipo, asunto, cuerpo) VALUES (${tipo}, ${asunto}, ${cuerpo}) ON CONFLICT (tipo) DO NOTHING`;
+  }
 }

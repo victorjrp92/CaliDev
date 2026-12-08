@@ -2,15 +2,16 @@ import Link from "next/link";
 import { cuando, hora } from "@/lib/crm/formato";
 import type { VentasHoy } from "@/lib/crm/hoy-ventas";
 import { FilaEnlace } from "../fila-enlace";
+import { BorradoresListos } from "./borradores-listos";
 
 const recortar = (t: string, max = 80) => (t.length > max ? `${t.slice(0, max).trimEnd()}…` : t);
 
 /**
- * Lo que un vendedor mira al empezar el día: quién respondió y espera, qué
+ * Lo que un vendedor mira al empezar el día: borradores listos, quién respondió y espera, qué
  * vence hoy, quién no tiene oportunidad y cómo va su semana. Un grupo vacío no
  * aparece; la semana siempre.
  */
-export function PanelVentas({ v, ahora, equipo }: { v: VentasHoy; ahora: Date; equipo: boolean }) {
+export function PanelVentas({ v, ahora, equipo, puedeEnviar, puedeDescartar }: { v: VentasHoy; ahora: Date; equipo: boolean; puedeEnviar: boolean; puedeDescartar: boolean }) {
   const semana = [
     { n: v.semana.contactados, t: "Contactados" },
     { n: v.semana.respondieron, t: "Respondieron" },
@@ -23,6 +24,8 @@ export function PanelVentas({ v, ahora, equipo }: { v: VentasHoy; ahora: Date; e
       <div className="px-[18px] pb-0.5 pt-4">
         <h2 id="t-ventas" className="titulo-2">Ventas</h2>
       </div>
+
+      {!!v.borradores.length && <BorradoresListos borradores={v.borradores} puedeEnviar={puedeEnviar} puedeDescartar={puedeDescartar} />}
 
       {!!v.respondieron.length && (
         <>

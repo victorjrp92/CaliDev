@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { proponerRecordatorios } from "@/lib/crm/agentes/cobros";
+import { correrFlujos } from "@/lib/crm/agentes/flujos";
 import { prepararDiagnosticos } from "@/lib/crm/agentes/preparacion";
 import { asegurarEsquema } from "@/lib/crm/esquema";
 import { revisarAcuerdos } from "@/lib/crm/acuerdos";
@@ -14,6 +15,8 @@ import { ponerAlDia } from "@/lib/crm/recurrentes";
  * apunta los gastos fijos y suscripciones cuyo día llegó y revisa los
  * acuerdos de pago: aplica los firmados y caduca los de más de 7 días (7-dic-2026),
  * y pone al día las comisiones del vendedor (pacta las que faltan, libera las pagadas).
+ * Al final, los flujos que Victor aprobó (ola 4, 8-dic-2026): borradores de
+ * seguimiento, adopción, novedades y blog, con un cupo de correos por corrida.
  *
  * Vercel la llama con `Authorization: Bearer <CRON_SECRET>`. Un agente que
  * falla no impide que corra el otro; la respuesta dice qué pasó con cada uno.
@@ -41,5 +44,6 @@ export async function GET(request: Request) {
   const gastosFijos = await correr(() => ponerAlDia());
   const acuerdos = await correr(() => revisarAcuerdos());
   const comisiones = await correr(() => ponerComisionesAlDia());
-  return NextResponse.json({ preparacion, cobros, gastosFijos, acuerdos, comisiones });
+  const flujos = await correr(() => correrFlujos());
+  return NextResponse.json({ preparacion, cobros, gastosFijos, acuerdos, comisiones, flujos });
 }
