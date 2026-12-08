@@ -271,6 +271,7 @@ async function crear() {
   await proyectos();
   await acuerdos();
   await comisiones();
+  await mensajes();
 }
 
 /**
@@ -672,4 +673,60 @@ async function comisiones() {
   await sql`CREATE INDEX IF NOT EXISTS crm_comisiones_vendedor ON crm_comisiones (vendedor_id, estado)`;
   await sql`ALTER TABLE crm_gastos ADD COLUMN IF NOT EXISTS comision_id INT REFERENCES crm_comisiones(id)`;
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS crm_gastos_comision ON crm_gastos (comision_id) WHERE comision_id IS NOT NULL`;
+}
+
+/**
+ * Mensajes con personas (8-dic-2026, spec-vendedor §4 y §5): un correo (y más
+ * adelante un WhatsApp) por fila, saliente o entrante, agrupados por `hilo`.
+ * El hilo va en el Reply-To (`r+<hilo>@<dominio de respuestas>`), así la
+ * respuesta vuelve a la ficha. Un entrante es idempotente por `proveedor_id`
+ * (Resend reintenta el webhook).
+ *
+ * Bajas en la persona: `baja_comercial_at` (ventas, novedades, blog),
+ * `baja_servicio_at` (avisos de uso a clientes) y `baja_whatsapp_at`. Con baja,
+ * la API no envía por ese canal ni tipo, a nadie y sin excepción.
+ */
+async function mensajes() {
+  await sql`ALTER TABLE crm_personas ADD COLUMN IF NOT EXISTS baja_comercial_at TIMESTAMPTZ`;
+  await sql`ALTER TABLE crm_personas ADD COLUMN IF NOT EXISTS baja_servicio_at TIMESTAMPTZ`;
+  await sql`ALTER TABLE crm_personas ADD COLUMN IF NOT EXISTS baja_whatsapp_at TIMESTAMPTZ`;
+  await sql`ALTER TABLE crm_personas ADD COLUMN IF NOT EXISTS baja_origen TEXT`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_plantillas (
+      id SERIAL PRIMARY KEY,
+      clave TEXT UNIQUE,
+      canal TEXT NOT NULL CHECK (canal IN ('correo', 'whatsapp')),
+      categoria TEXT NOT NULL DEFAULT 'comercial' CHECK (categoria IN ('comercial', 'servicio')),
+      nombre TEXT NOT NULL,
+      etapa TEXT,
+      asunto TEXT,
+      cuerpo TEXT NOT NULL,
+      activa BOOLEAN NOT NULL DEFAULT TRUE,
+      creado_por INT REFERENCES crm_usuarios(id),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_mensajes (
+      id BIGSERIAL PRIMARY KEY,
+      canal TEXT NOT NULL CHECK (canal IN ('correo', 'whatsapp')),
+      sentido TEXT NOT NULL CHECK (sentido IN ('saliente', 'entrante')),
+      categoria TEXT NOT NULL DEFAULT 'comercial' CHECK (categoria IN ('comercial', 'servicio')),
+      persona_id INT NOT NULL REFERENCES crm_personas(id),
+      oportunidad_id INT REFERENCES crm_oportunidades(id),
+      autor_id INT REFERENCES crm_usuarios(id),
+      hilo TEXT NOT NULL,
+      de TEXT,
+      para TEXT,
+      asunto TEXT,
+      cuerpo TEXT NOT NULL,
+      plantilla_id INT REFERENCES crm_plantillas(id),
+      estado TEXT NOT NULL CHECK (estado IN ('enviando', 'enviado', 'fallo', 'recibido')),
+      error TEXT,
+      proveedor_id TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS crm_mensajes_proveedor ON crm_mensajes (canal, proveedor_id) WHERE proveedor_id IS NOT NULL`;
+  await sql`CREATE INDEX IF NOT EXISTS crm_mensajes_persona ON crm_mensajes (persona_id, created_at)`;
+  await sql`CREATE INDEX IF NOT EXISTS crm_mensajes_hilo ON crm_mensajes (hilo)`;
 }

@@ -28,6 +28,12 @@ export const ENDPOINTS: Endpoint[] = [
   { metodo: "GET", ruta: "/api/crm/v1/personas", permiso: "contactos:leer", hace: "Buscar personas (?q=texto&limite=)" },
   { metodo: "POST", ruta: "/api/crm/v1/personas", permiso: "contactos:escribir", hace: "Crear persona", cuerpo: "{nombre, correo?, whatsapp?, usuario_ig?, empresa?, origen?, notas?}" },
   { metodo: "GET", ruta: "/api/crm/v1/personas/[id]", permiso: "contactos:leer", hace: "Persona con línea de tiempo, oportunidades y notas" },
+  { metodo: "POST", ruta: "/api/crm/v1/personas/[id]/baja", permiso: "contactos:escribir", hace: "Marcar la baja de una persona (comercial, servicio o whatsapp); con quitar: true la quita (solo el dueño, con motivo)", cuerpo: "{tipo: comercial|servicio|whatsapp, motivo?, quitar?: true}" },
+  { metodo: "GET", ruta: "/api/crm/v1/mensajes", permiso: "contactos:leer", hace: "Correos con una persona, una oportunidad o un hilo, en orden (?persona_id=&oportunidad_id=&hilo=)" },
+  { metodo: "POST", ruta: "/api/crm/v1/mensajes", permiso: "mensajes:enviar", hace: "Correo 1:1 a una persona desde el remitente de quien escribe; la respuesta vuelve al hilo. {nombre}, {empresa} y {vendedor} se rellenan. Con baja, 409", cuerpo: "{persona_id, asunto, cuerpo, oportunidad_id?, plantilla_id?, hilo?, categoria?: comercial|servicio}" },
+  { metodo: "GET", ruta: "/api/crm/v1/plantillas", permiso: "contactos:leer", hace: "Plantillas de correo por etapa (?canal=correo&todas=1 incluye las inactivas)" },
+  { metodo: "POST", ruta: "/api/crm/v1/plantillas", permiso: "plantillas:editar", hace: "Nueva plantilla de correo", cuerpo: "{nombre, asunto, cuerpo, etapa?, categoria?: comercial|servicio}" },
+  { metodo: "PATCH", ruta: "/api/crm/v1/plantillas/[id]", permiso: "plantillas:editar", hace: "Editar o desactivar una plantilla", cuerpo: "{nombre?, asunto?, cuerpo?, etapa?, categoria?, activa?}" },
   { metodo: "PATCH", ruta: "/api/crm/v1/personas/[id]", permiso: "contactos:escribir", hace: "Editar persona", cuerpo: "{nombre?, correo?, whatsapp?, usuario_ig?, empresa?, notas?}" },
 
   { metodo: "GET", ruta: "/api/crm/v1/oportunidades", permiso: "ventas:leer", hace: "Pipeline (?etapa=&abiertas=1&persona_id=&vencidas=1)" },

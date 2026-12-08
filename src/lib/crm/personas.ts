@@ -18,6 +18,11 @@ export type Persona = {
   notas: string | null;
   empresa_id: number | null;
   empresa: string | null;
+  /** Bajas pedidas (mensajes.ts): con baja, no se le escribe por ese canal o tipo. */
+  baja_comercial_at: string | null;
+  baja_servicio_at: string | null;
+  baja_whatsapp_at: string | null;
+  baja_origen: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -213,6 +218,16 @@ export async function lineaDeTiempo(id: number, limite = 100): Promise<Hito[]> {
     const r = await opcional("social_mensajes", () => sql<{ id: string; texto: string | null; nuestro: boolean; ts: string }>`
       SELECT id, texto, nuestro, ts FROM social_mensajes WHERE igsid = ${p.igsid} ORDER BY ts DESC LIMIT 30`);
     for (const m of r) hitos.push({ at: m.ts, tipo: "dm", titulo: m.nuestro ? "DM enviado" : "DM recibido", detalle: m.texto, entidad: "dm", entidad_id: m.id });
+  }
+
+  // Correos del CRM (8-dic-2026): enviados y respuestas, con el hilo para abrir la conversación.
+  const correos = await sql<{ id: number; sentido: string; estado: string; asunto: string | null; cuerpo: string; created_at: string; autor: string | null }>`
+    SELECT m.id, m.sentido, m.estado, m.asunto, m.cuerpo, m.created_at, u.nombre AS autor FROM crm_mensajes m
+    LEFT JOIN crm_usuarios u ON u.id = m.autor_id WHERE m.persona_id = ${id} AND m.canal = 'correo'`;
+  for (const m of correos.rows) {
+    const titulo = m.sentido === "entrante" ? `Respondió: ${m.asunto ?? "(sin asunto)"}`
+      : m.estado === "fallo" ? `Correo que no salió: ${m.asunto ?? ""}` : `Correo de ${m.autor ?? "Calidev"}: ${m.asunto ?? ""}`;
+    hitos.push({ at: m.created_at, tipo: m.sentido === "entrante" ? "correo_entrante" : "correo", titulo, detalle: m.cuerpo, entidad: "mensaje", entidad_id: String(m.id) });
   }
 
   return hitos.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, limite);

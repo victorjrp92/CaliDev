@@ -3,18 +3,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listarAuditoria } from "@/lib/crm/auditoria";
 import { fechaHora } from "@/lib/crm/formato";
+import { listarMensajes, listarPlantillas } from "@/lib/crm/mensajes";
 import { notasDe } from "@/lib/crm/notas";
 import { listarOportunidades } from "@/lib/crm/oportunidades";
 import { actorDePagina, tiene } from "@/lib/crm/pagina";
 import { lineaDeTiempo, personaPorId } from "@/lib/crm/personas";
 import { Registro } from "../../auditoria/registro";
 import { BarraSeccion } from "../../barra-seccion";
+import { Correos } from "../../correos/correos";
 import { Cuerpo } from "../../cuerpo";
 import { ListaNotas } from "../../notas/lista-notas";
 import { Seccion } from "../../seccion";
 import { SinPermiso } from "../../sin-permiso";
 import { Vacio } from "../../vacio";
 import { FilaOportunidad } from "../../ventas/fila-oportunidad";
+import { BajaPersona } from "./baja-persona";
 import { EditarPersona } from "./editar-persona";
 
 export const metadata: Metadata = { title: "Persona" };
@@ -28,12 +31,15 @@ export default async function PersonaPagina({ params }: { params: Promise<{ id: 
   const p = Number.isInteger(id) && id > 0 ? await personaPorId(id) : null;
   if (!p) notFound();
   const ahora = new Date();
-  const [oportunidades, notas, hitos, auditoria] = await Promise.all([
+  const [oportunidades, notas, hitos, auditoria, mensajes, plantillas] = await Promise.all([
     tiene(a, "ventas:leer") ? listarOportunidades({ personaId: id, limite: 100 }) : Promise.resolve(null),
     tiene(a, "notas:leer") ? notasDe("persona", id) : Promise.resolve(null),
     lineaDeTiempo(id, 100),
     tiene(a, "auditoria:leer") ? listarAuditoria({ entidad: "persona", id: String(id), limite: 100 }) : Promise.resolve(null),
+    listarMensajes(a, { personaId: id }),
+    listarPlantillas(a, { canal: "correo" }),
   ]);
+  const iso = (v: string | Date | null) => (v ? new Date(v).toISOString() : null);
   const datos: [string, React.ReactNode][] = [
     ["Correo", p.correo ? <a href={`mailto:${p.correo}`} className="text-[var(--acento-texto)] underline-offset-4 hover:underline">{p.correo}</a> : "—"],
     ["WhatsApp", p.whatsapp ? `+${p.whatsapp}` : "—"],
@@ -51,6 +57,9 @@ export default async function PersonaPagina({ params }: { params: Promise<{ id: 
         ))}
       </dl>
       {p.notas && <p className="whitespace-pre-wrap text-[14.5px] leading-relaxed text-[var(--texto-2)]">{p.notas}</p>}
+
+      <BajaPersona id={p.id} comercialAt={iso(p.baja_comercial_at)} servicioAt={iso(p.baja_servicio_at)} origen={p.baja_origen}
+        puedeMarcar={tiene(a, "contactos:escribir")} puedeQuitar={tiene(a, "usuarios:gestionar")} />
 
       {tiene(a, "contactos:escribir") && (
         <details className="bloque px-4 py-3">
@@ -71,6 +80,10 @@ export default async function PersonaPagina({ params }: { params: Promise<{ id: 
             {oportunidades === null ? <SinPermiso que="las ventas" /> : oportunidades.length ? (
               <div className="bloque divide-y divide-[var(--linea)]">{oportunidades.map((o) => <FilaOportunidad key={o.id} o={o} ahora={ahora} />)}</div>
             ) : <Vacio>Sin oportunidades todavía.</Vacio>}
+          </Seccion>
+          <Seccion titulo="Correos" cuenta={new Set(mensajes.map((m) => m.hilo)).size || null}>
+            <Correos mensajes={mensajes} correo={p.correo} oportunidadId={null} plantillas={plantillas.filter((x) => !(x.categoria === "comercial" ? p.baja_comercial_at : p.baja_servicio_at))} vendedor={a.usuario.nombre} puedeEnviar={tiene(a, "mensajes:enviar")}
+              persona={{ id: p.id, nombre: p.nombre, empresa: p.empresa, bajaComercial: !!p.baja_comercial_at, bajaServicio: !!p.baja_servicio_at }} />
           </Seccion>
           <Seccion titulo="Notas" cuenta={notas?.length}>
             {notas === null ? <SinPermiso que="las notas" /> : <ListaNotas notas={notas} entidad="persona" id={p.id} escribir={tiene(a, "notas:escribir")} />}

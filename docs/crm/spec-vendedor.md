@@ -90,13 +90,23 @@ No necesita Claude. La IA de apoyo (borradores, resumen del hilo, clasificar res
 - **Alternativa:** conectar el Gmail o Workspace del vendedor por OAuth. Lo enviado le quedaría en su buzón, pero cada vendedor exige conectarse y renovar permisos. Recomiendo Resend + subdominio.
 - El correo en frío de la fase 2 sale de **otro dominio**, nunca de calidev.dev.
 
+### 4.1 Construido (ola 2, 8-dic-2026)
+
+- **Bajas por tipo**, no una sola `baja_correo`: `baja_comercial_at`, `baja_servicio_at`, `baja_whatsapp_at` y `baja_origen`. Quien pide no recibir ventas sigue recibiendo los avisos de su servicio. Cada correo lleva categoría (comercial por defecto, o servicio); con la baja de esa categoría la API da 409 `con_baja`, también a Victor.
+- **Darse de baja:** los correos comerciales llevan al pie un enlace firmado y las cabeceras `List-Unsubscribe` / `List-Unsubscribe-Post` (un clic desde Gmail). La página `/baja/<token>` **no** da de baja al abrirla —los antivirus de correo abren los enlaces solos—: pide confirmar con un botón. Responder «BAJA» también la marca. Marcarla a mano: cualquiera con `contactos:escribir`; quitarla: solo Victor, con motivo (queda en auditoría).
+- **Envío:** el mensaje se guarda como «enviando» antes de llamar a Resend; si Resend falla queda «fallo» en el historial y la API da 502. Remitente: `Nombre · Calidev <nombre@calidev.dev>` si el usuario tiene correo de calidev.dev; si no, `CRM_REMITENTE` o `Calidev <hola@calidev.dev>`.
+- **Respuestas:** `Reply-To: r+<hilo>@<CORREO_RESPUESTAS_DOMINIO>`. Mientras esa variable no exista, el Reply-To es el correo de calidev.dev de quien escribe (las respuestas llegan a su buzón, no al CRM). El webhook `/api/crm/correo-entrante` verifica la firma, busca el hilo por la dirección y, si no, la persona por su correo; un remitente desconocido crea persona y oportunidad «nuevo» con próximo paso «Responder el correo». El mismo webhook dos veces deja un solo mensaje. Ante un error interno responde 500 para que Resend reintente.
+- **Plantillas:** se siembran una vez con los mensajes sugeridos de cada etapa (ventas = comercial, clientes = servicio); lo editado no se pisa. Variables `{nombre}`, `{empresa}`, `{vendedor}`; la vista previa del navegador usa la misma función que el envío.
+- **No verificado contra Resend real:** la firma del webhook se implementó con el esquema estándar de Svix (lo que documenta Resend) y se probó con firmas propias. La primera respuesta real confirma o no; si falla, el webhook responde 401 y Resend guarda el correo para reintentar.
+- **Falta configurar (Victor):** en Resend, el dominio de recepción `r.calidev.dev` (el MX que da el panel, en Namecheap) y el webhook `https://calidev.dev/api/crm/correo-entrante` con el evento `email.received`; en Vercel, `RESEND_WEBHOOK_SECRET` y `CORREO_RESPUESTAS_DOMINIO=r.calidev.dev` (opcional `CRM_REMITENTE`). El usuario del vendedor en el CRM, con su `nombre@calidev.dev`.
+
 ## 5. Datos (nuevo)
 
 | Tabla / campo | Para qué |
 |---|---|
 | `crm_mensajes` | Un mensaje por fila, de los dos canales. Campos: canal (`whatsapp`/`correo`), sentido (entrante/saliente), persona, oportunidad, autor (usuario o agente), asunto, cuerpo, plantilla, estado (enviado, entregado, leído, falló, rebotó), id del proveedor, hilo. Idempotente por id del proveedor (los webhooks reintentan). |
 | `crm_plantillas` | Texto con variables (`{nombre}`, `{empresa}`…), por canal y etapa. En WhatsApp, además: nombre aprobado en Meta, categoría e idioma. Se siembran con los «mensajes sugeridos» de `etapas-guia.ts`. |
-| `crm_personas.baja_correo`, `baja_whatsapp` | Fecha y origen de la baja. Con baja, la API rechaza el envío (409), sin excepción. |
+| `crm_personas.baja_comercial_at`, `baja_servicio_at`, `baja_whatsapp_at`, `baja_origen` | Fecha y origen de cada baja (§4.1). Con baja, la API rechaza el envío de esa categoría (409), sin excepción. |
 | `crm_oportunidades.origen` | inbound, referido, prospección, evento, otro. La fase 2 aprende de esto. |
 | `crm_oportunidades.resultado` + motivo | Ya existe el motivo de pérdida; se vuelve obligatorio y de lista cerrada + «Otro». |
 | Entrante de un número o correo desconocido | Crea la persona y un lead «nuevo contacto» asignado a quien recibe. |

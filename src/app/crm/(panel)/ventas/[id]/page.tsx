@@ -7,13 +7,16 @@ import { listarContratos } from "@/lib/crm/contratos";
 import { listaDe } from "@/lib/crm/descuentos";
 import { type Etapa, nombreEtapa } from "@/lib/crm/etapas";
 import { cuando, fecha, fechaHora, paraInputFecha, plata } from "@/lib/crm/formato";
+import { listarMensajes, listarPlantillas } from "@/lib/crm/mensajes";
 import { notasDe } from "@/lib/crm/notas";
 import { historialDe, oportunidadPorId } from "@/lib/crm/oportunidades";
 import { actorDePagina, tiene } from "@/lib/crm/pagina";
+import { personaPorId } from "@/lib/crm/personas";
 import { listarUsuarios } from "@/lib/crm/usuarios";
 import { Registro } from "../../auditoria/registro";
 import { BarraSeccion } from "../../barra-seccion";
 import { EstadoContrato } from "../../contratos/estado-contrato";
+import { Correos } from "../../correos/correos";
 import { Cuerpo } from "../../cuerpo";
 import { EtiquetaEtapa } from "../../etiqueta-etapa";
 import { FilaEnlace } from "../../fila-enlace";
@@ -33,12 +36,16 @@ export default async function OportunidadPagina({ params }: { params: Promise<{ 
   const id = Number((await params).id);
   const o = Number.isInteger(id) && id > 0 ? await oportunidadPorId(id) : null;
   if (!o) notFound();
-  const [historial, notas, auditoria, usuarios, contratos] = await Promise.all([
+  const verCorreos = tiene(a, "contactos:leer");
+  const [historial, notas, auditoria, usuarios, contratos, mensajes, plantillas, persona] = await Promise.all([
     historialDe(id),
     tiene(a, "notas:leer") ? notasDe("oportunidad", id) : Promise.resolve(null),
     tiene(a, "auditoria:leer") ? listarAuditoria({ entidad: "oportunidad", id: String(id), limite: 100 }) : Promise.resolve(null),
     listarUsuarios(),
     tiene(a, "contratos:leer") ? listarContratos(a, { oportunidadId: id }) : Promise.resolve(null),
+    verCorreos ? listarMensajes(a, { oportunidadId: id }) : Promise.resolve(null),
+    verCorreos ? listarPlantillas(a, { canal: "correo" }) : Promise.resolve(null),
+    verCorreos && o.persona_id ? personaPorId(o.persona_id) : Promise.resolve(null),
   ]);
   const escribir = tiene(a, "ventas:escribir");
   // Sin precio de lista publicado no hay con qué cotizar: se dice en Productos, aquí no se muestra el formulario.
@@ -74,7 +81,7 @@ export default async function OportunidadPagina({ params }: { params: Promise<{ 
       {o.proximo_paso && o.motivo_perdida && <p className="text-[15px]">Motivo de pérdida: {o.motivo_perdida}</p>}
 
       <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr]">
-        <div className="flex flex-col gap-8">
+        <div className="flex min-w-0 flex-col gap-8">
           {escribir && (
             <Seccion titulo="Etapa y próximo paso">
               <div className="bloque px-[18px] py-4">
@@ -102,6 +109,12 @@ export default async function OportunidadPagina({ params }: { params: Promise<{ 
                   {contratos.map((k) => <FilaEnlace key={k.id} href={`/crm/contratos/${k.id}`} titulo={<span className="inline-flex flex-wrap items-center gap-2">{k.titulo} <EstadoContrato c={k} /></span>} detalle={`Creado ${fecha(k.created_at)}`} />)}
                 </div>
               ) : <p className="nota px-1">{o.moneda === "COP" ? "Aún sin contrato. Se llena con la persona, la empresa y el precio de esta oportunidad." : "La plantilla de ServiNomic es en pesos; esta oportunidad está en otra moneda."}</p>}
+            </Seccion>
+          )}
+          {mensajes && plantillas && (
+            <Seccion titulo="Correos" cuenta={new Set(mensajes.map((m) => m.hilo)).size || null}>
+              <Correos mensajes={mensajes} correo={persona?.correo ?? null} oportunidadId={o.id} plantillas={plantillas.filter((x) => !(x.categoria === "comercial" ? persona?.baja_comercial_at : persona?.baja_servicio_at))} vendedor={a.usuario.nombre} puedeEnviar={tiene(a, "mensajes:enviar")}
+                persona={persona ? { id: persona.id, nombre: persona.nombre, empresa: persona.empresa, bajaComercial: !!persona.baja_comercial_at, bajaServicio: !!persona.baja_servicio_at } : null} />
             </Seccion>
           )}
           <Seccion titulo="Notas" cuenta={notas?.length}>

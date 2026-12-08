@@ -48,6 +48,9 @@ export const PERMISOS = [
   "comisiones:configurar",
   // Cambiar el responsable de un lead: de él depende la comisión al ganar.
   "ventas:asignar",
+  // 8-dic-2026: escribir a una persona desde el CRM (correo; luego WhatsApp) y editar las plantillas.
+  "mensajes:enviar",
+  "plantillas:editar",
 ] as const;
 
 export type Permiso = (typeof PERMISOS)[number];
@@ -65,6 +68,7 @@ export const PROHIBIDOS_AGENTE: readonly Permiso[] = [
   "claves:propias",
   "descuento:aplicar",
   "comisiones:configurar",
+  "mensajes:enviar", // un agente que quiera escribir pasa por Aprobaciones
 ];
 
 const TODOS = new Set<Permiso>(PERMISOS);
@@ -98,6 +102,7 @@ export const ROLES: Record<Rol, ReadonlySet<Permiso>> = {
     "proyectos:leer",
     "proyectos:escribir",
     "finanzas:propias",
+    "mensajes:enviar",
   ]),
   agente: new Set<Permiso>([
     "contactos:leer",
