@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import type { Etapa } from "@/lib/crm/etapas";
 import type { Tarjeta } from "@/lib/crm/tablero";
 import { MoverEtapa } from "./[id]/mover-etapa";

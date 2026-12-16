@@ -44,11 +44,31 @@ function supabase() {
   return cliente;
 }
 
+/**
+ * Tope por consulta. El 16-dic-2026 la base se atascó y cada página esperó
+ * hasta que Vercel la mató a los 300 s, con sus conexiones ocupadas todo ese
+ * rato y atascando a las demás. Pasado el tope la consulta se cancela en la
+ * base y la página falla en segundos.
+ */
+const TOPE_MS = Number(process.env.DB_TOPE_MS) || 20_000;
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- mismo tipo de fila que daba el driver de Neon
 export async function sql<T = Record<string, any>>(textos: TemplateStringsArray, ...valores: unknown[]): Promise<Resultado<T>> {
   if (!process.env.SUPABASE_DB_URL) return sqlNeon(textos, ...(valores as Parameters<typeof sqlNeon>[1][])) as unknown as Promise<Resultado<T>>;
-  const filas = await supabase()(textos, ...(valores.map((v) => (v === undefined ? null : v)) as never[]));
-  return { rows: filas as unknown as T[], rowCount: filas.count };
+  const consulta = supabase()(textos, ...(valores.map((v) => (v === undefined ? null : v)) as never[]));
+  let reloj: ReturnType<typeof setTimeout> | undefined;
+  const tope = new Promise<never>((_, rechazar) => {
+    reloj = setTimeout(() => {
+      consulta.cancel();
+      rechazar(new Error(`La base no respondió en ${TOPE_MS / 1000} s; se canceló la consulta.`));
+    }, TOPE_MS);
+  });
+  try {
+    const filas = await Promise.race([consulta, tope]);
+    return { rows: filas as unknown as T[], rowCount: filas.count };
+  } finally {
+    clearTimeout(reloj);
+  }
 }
 
 export async function initDatabase() {

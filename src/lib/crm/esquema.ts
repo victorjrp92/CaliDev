@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { sql } from "@/lib/db";
 import { TEXTOS_FLUJO } from "./flujos-textos";
 import { adivinarMotivoPerdida, normalizarOrigen, ORIGENES } from "./listas-venta";
@@ -7,8 +8,12 @@ import { adivinarMotivoPerdida, normalizarOrigen, ORIGENES } from "./listas-vent
  * `contactos` ya existe y es el formulario de contacto. Las tablas viejas no
  * se tocan; el CRM las referencia por id desde `crm_personas_ref`.
  *
- * Se crean desde el código, como el resto del sitio: la primera consulta de
- * cada instancia corre los CREATE … IF NOT EXISTS una sola vez.
+ * Se crean desde el código, como el resto del sitio, pero UNA vez por versión
+ * del esquema y no en cada instancia: los `ALTER TABLE … IF NOT EXISTS`
+ * bloquean la tabla entera aunque no cambien nada, y el 16-dic-2026 veinticinco
+ * instancias arrancando a la vez (la precarga del menú) dejaron la base colgada
+ * cinco minutos. Ahora la primera instancia reclama la versión en
+ * `crm_esquema`, corre todo y la marca terminada; las demás esperan y siguen.
  *
  * Reglas que viven en la base y no solo en el código:
  * - una oportunidad abierta siempre tiene próximo paso con fecha (CHECK);
@@ -18,11 +23,63 @@ import { adivinarMotivoPerdida, normalizarOrigen, ORIGENES } from "./listas-vent
 let listo: Promise<unknown> | null = null;
 
 export function asegurarEsquema() {
-  listo ??= crear().catch((err) => {
+  listo ??= crearUnaVez(versionEsquema()).catch((err) => {
     listo = null;
     throw err;
   });
   return listo;
+}
+
+/**
+ * La versión es la huella del propio código que crea el esquema: cambiar una
+ * tabla cambia la huella y el despliegue nuevo la corre una vez, sin que nadie
+ * tenga que acordarse de subir un número.
+ */
+function versionEsquema(): string {
+  const fuente = [crear, migrarEtapas, finanzas, proyectos, acuerdos, comisiones, mensajes, listasVenta, flujos]
+    .map((f) => f.toString())
+    .join("\n");
+  return createHash("sha256").update(fuente).update(JSON.stringify(TEXTOS_FLUJO)).digest("hex").slice(0, 16);
+}
+
+const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Corre `hacer` (el esquema) una sola vez por versión aunque arranquen muchas
+ * instancias a la vez. Quien gana el INSERT lo corre; las demás esperan a que
+ * quede `terminado_at`. Si quien lo corría murió (más de 2 minutos sin
+ * terminar), otra lo retoma; si falló, borra su reclamo para que otra
+ * reintente. Exportada para probarla con un `hacer` de mentira.
+ */
+export async function crearUnaVez(version: string, hacer: () => Promise<unknown> = crear, espera = { intentos: 80, ms: 250 }) {
+  // Si la tabla ya existe no toma candado sobre ella: es una consulta al catálogo.
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_esquema (
+      version TEXT PRIMARY KEY,
+      empezado_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      terminado_at TIMESTAMPTZ
+    )`;
+  for (let i = 0; i < espera.intentos; i++) {
+    const fila = (await sql<{ terminado: boolean }>`SELECT terminado_at IS NOT NULL AS terminado FROM crm_esquema WHERE version = ${version}`).rows[0];
+    if (fila?.terminado) return;
+    const reclamo = await sql`
+      INSERT INTO crm_esquema (version) VALUES (${version})
+      ON CONFLICT (version) DO UPDATE SET empezado_at = NOW()
+        WHERE crm_esquema.terminado_at IS NULL AND crm_esquema.empezado_at < NOW() - INTERVAL '2 minutes'
+      RETURNING version`;
+    if (reclamo.rows.length) {
+      try {
+        await hacer();
+      } catch (e) {
+        await sql`DELETE FROM crm_esquema WHERE version = ${version} AND terminado_at IS NULL`.catch(() => {});
+        throw e;
+      }
+      await sql`UPDATE crm_esquema SET terminado_at = NOW() WHERE version = ${version}`;
+      return;
+    }
+    await dormir(espera.ms);
+  }
+  throw new Error(`El esquema ${version} lo está creando otra instancia y no terminó a tiempo.`);
 }
 
 /**

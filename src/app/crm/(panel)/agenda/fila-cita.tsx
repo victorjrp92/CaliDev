@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import type { CitaAgenda } from "@/lib/crm/agenda";
 import { nombreEtapa } from "@/lib/crm/etapas";
 import { hora } from "@/lib/crm/formato";

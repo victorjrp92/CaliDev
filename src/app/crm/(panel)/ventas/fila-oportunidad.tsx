@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { cuando, fecha, plata } from "@/lib/crm/formato";
 import type { Oportunidad } from "@/lib/crm/oportunidades";
 import { EtiquetaEtapa } from "../etiqueta-etapa";

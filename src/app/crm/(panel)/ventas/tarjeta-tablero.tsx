@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import type { Tarjeta } from "@/lib/crm/tablero";
 import { BarraUso } from "./barra-uso";
 import { textoDias } from "./texto-dias";

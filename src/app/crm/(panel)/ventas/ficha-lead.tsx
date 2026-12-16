@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { cuando, fechaHora } from "@/lib/crm/formato";
 import type { Hito } from "@/lib/crm/personas";
 import { HistorialLead } from "./historial-lead";

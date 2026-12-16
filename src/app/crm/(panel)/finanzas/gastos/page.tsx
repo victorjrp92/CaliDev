@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { limitesMes } from "@/lib/crm/finanzas";
 import { plata } from "@/lib/crm/formato";
 import { listarGastos } from "@/lib/crm/gastos";

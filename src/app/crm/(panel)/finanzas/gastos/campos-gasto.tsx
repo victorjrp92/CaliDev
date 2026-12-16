@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { CATEGORIAS_GASTO, METODOS_PAGO, NOMBRE_METODO_PAGO, NOMBRE_TIPO_GASTO, TIPOS_GASTO, type TipoGasto } from "@/lib/crm/categorias-finanzas";
 import { MONEDAS } from "@/lib/crm/dinero";
 import { paraInputFecha } from "@/lib/crm/formato";

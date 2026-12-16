@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import type { Persona } from "@/lib/crm/personas";
 
 /** Una persona en la lista: nombre (enlaza a su ficha), empresa y por dónde se le escribe. */

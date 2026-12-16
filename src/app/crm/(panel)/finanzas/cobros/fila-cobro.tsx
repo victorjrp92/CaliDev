@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import type { Cobro } from "@/lib/crm/cobros";
 import { fecha, plata } from "@/lib/crm/formato";
 import { NOMBRE_CONCEPTO } from "../constantes";

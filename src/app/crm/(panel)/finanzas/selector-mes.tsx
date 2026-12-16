@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { Icono } from "../icono";
 import { mesActual, mesVecino, nombreMes } from "./fechas";
 

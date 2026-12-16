@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import type { Comision } from "@/lib/crm/comisiones";
 import { fecha, plata } from "@/lib/crm/formato";
 import { CifraResumen } from "../finanzas/cifra-resumen";

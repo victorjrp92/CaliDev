@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { notFound } from "next/navigation";
 import { PLANTILLAS } from "@/lib/arranque/plantillas";
 import { listarAuditoria } from "@/lib/crm/auditoria";

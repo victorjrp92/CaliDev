@@ -177,12 +177,19 @@ export async function sincronizar(actor: Actor | null, ahora = Date.now()): Prom
  * préstamo de 2 minutos por si la función muere a medias.
  */
 export async function sincronizarSiToca(actor: Actor | null, intervaloSeg = 60): Promise<Resumen | null> {
-  await sql`INSERT INTO crm_procesos (clave) VALUES ('backfill') ON CONFLICT DO NOTHING`;
-  const turno = await sql`
+  // Corre tras cada página del CRM: cuando no toca, una sola consulta y sin escribir nada.
+  // La fila se crea solo si falta (la primera vez en una base nueva).
+  const tomarTurno = () => sql`
     UPDATE crm_procesos SET hasta = NOW() + interval '2 minutes'
     WHERE clave = 'backfill' AND (hasta IS NULL OR hasta < NOW())
       AND (ultimo_at IS NULL OR ultimo_at < NOW() - make_interval(secs => ${intervaloSeg}))
     RETURNING clave`;
+  let turno = await tomarTurno();
+  if (!turno.rows[0]) {
+    const nueva = await sql`INSERT INTO crm_procesos (clave) VALUES ('backfill') ON CONFLICT DO NOTHING RETURNING clave`;
+    if (!nueva.rows[0]) return null;
+    turno = await tomarTurno();
+  }
   if (!turno.rows[0]) return null;
   try {
     const r = await sincronizar(actor);

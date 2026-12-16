@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import type { Incidencia } from "@/lib/crm/proyectos";
 import { fechaHora } from "@/lib/crm/formato";
 import { AccionesIncidencia } from "./acciones-incidencia";

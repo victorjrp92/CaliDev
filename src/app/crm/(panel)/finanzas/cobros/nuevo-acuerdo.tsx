@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { useId, useState } from "react";
 import type { Acuerdo } from "@/lib/crm/acuerdos";
 import type { ResultadoEnvio } from "@/lib/crm/contratos";

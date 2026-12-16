@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { useState } from "react";
 import type { Borrador } from "@/lib/crm/borradores";
 import { llamar } from "@/lib/crm/llamar";

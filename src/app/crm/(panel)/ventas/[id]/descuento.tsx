@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { useState } from "react";
 import { conDescuento, franjaDescuento, MOTIVOS_DESCUENTO, type MotivoDescuento } from "@/lib/crm/descuento-limites";
 import { plata } from "@/lib/crm/formato";
