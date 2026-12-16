@@ -37,8 +37,8 @@ const JSON_TAL_CUAL = (oid: number) => ({
  * devuelve la respuesta del primer tiempo y la consulta queda colgada con la
  * transacción abierta, bloqueando a las demás (16-dic-2026, el CRM caído la
  * tarde entera). En modo sesión la conexión va directa y eso no pasa. El modo
- * sesión admite pocas conexiones a la vez (15 en el plan gratis): por eso 2
- * por instancia y se sueltan a los 20 s sin uso.
+ * sesión admite pocas conexiones a la vez (el «pool size» del pooler): por
+ * eso 1 por instancia y se suelta a los 5 s sin uso.
  */
 const urlSesion = (url: string) => url.replace(/\.pooler\.supabase\.com:6543\//, ".pooler.supabase.com:5432/");
 
@@ -47,8 +47,8 @@ function supabase() {
   cliente ??= postgres(urlSesion(process.env.SUPABASE_DB_URL!), {
     prepare: false,
     // Las pruebas contra PGlite local usan 1: su socket se desincroniza con conexiones en paralelo.
-    max: Number(process.env.DB_MAX_CONEXIONES) || 2,
-    idle_timeout: 20,
+    max: Number(process.env.DB_MAX_CONEXIONES) || 1,
+    idle_timeout: 5,
     connect_timeout: 15,
     onnotice: () => {}, // los CREATE … IF NOT EXISTS avisan en cada arranque
     types: { json: JSON_TAL_CUAL(114), jsonb: JSON_TAL_CUAL(3802) },
