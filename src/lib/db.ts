@@ -60,6 +60,12 @@ export async function sql<T = Record<string, any>>(textos: TemplateStringsArray,
   const tope = new Promise<never>((_, rechazar) => {
     reloj = setTimeout(() => {
       consulta.cancel();
+      // Una conexión que se quedó a medio mensaje con el pooler no se recupera
+      // cancelando: las siguientes consultas esperan detrás de ella. Se tira el
+      // cliente entero y la próxima consulta abre conexiones nuevas.
+      const viejo = cliente;
+      cliente = null;
+      viejo?.end({ timeout: 0 }).catch(() => {});
       rechazar(new Error(`La base no respondió en ${TOPE_MS / 1000} s; se canceló la consulta.`));
     }, TOPE_MS);
   });
