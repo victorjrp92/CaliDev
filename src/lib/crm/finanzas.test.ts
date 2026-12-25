@@ -53,10 +53,18 @@ test("finanzas: MRR, tasas, mora en Hoy, aprobación de agentes y suscripción a
   await crearSuscripcion(dueno, { empresaId: p.empresa_id!, personaId: p.id, productoId: servinomic, valorMensual: 100, moneda: "EUR" });
   const despues = await resumen(dueno, {}, AHORA);
   assert.equal(Math.round((despues.mrr_cop - antes.mrr_cop) * 100) / 100, 250_000 + 100 * tasaEur("2031-03-10"));
-  const manual = (await sql<{ valor_mensual: string; moneda: string }>`SELECT valor_mensual, moneda FROM crm_suscripciones WHERE estado = 'activa'`).rows
+  const manual = (await sql<{ valor_mensual: string; moneda: string }>`SELECT valor_mensual, moneda FROM crm_suscripciones WHERE estado = 'activa' AND inicio <= '2031-03-31'`).rows
     .reduce((t, x) => t + Number(x.valor_mensual) * (x.moneda === "COP" ? 1 : x.moneda === "EUR" ? tasaEur("2031-03-10") : tasaUsd("2031-03-10")), 0);
   assert.equal(despues.mrr_cop, Math.round(manual * 100) / 100);
   assert.ok(despues.mrr_completo);
+
+  // Compuerta 1b: una suscripción que empieza en mayo no suma al MRR de marzo, sí al de mayo.
+  const mayoAntes = await resumen(dueno, { mes: "2031-05" }, AHORA);
+  await crearSuscripcion(dueno, { empresaId: p.empresa_id!, personaId: p.id, productoId: servinomic, valorMensual: 110_000, moneda: "COP", inicio: "2031-05-14" });
+  assert.equal((await resumen(dueno, {}, AHORA)).mrr_cop, despues.mrr_cop, "la de mayo no cuenta en marzo");
+  const mayo = await resumen(dueno, { mes: "2031-05" }, AHORA);
+  assert.equal(Math.round((mayo.mrr_cop - mayoAntes.mrr_cop) * 100) / 100, 110_000, "en mayo sí cuenta");
+  assert.equal(mayo.suscripciones_activas, mayoAntes.suscripciones_activas + 1);
 
   // Compuerta 2: un cobro en EUR guarda la tasa de su día; al pagarse, la del día del pago.
   const eur = await crearCobro(dueno, { personaId: p.id, concepto: "mensualidad", valor: "180", moneda: "EUR", venceAt: "2031-03-20", descripcion: "Mensualidad marzo" }, AHORA);

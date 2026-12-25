@@ -10,8 +10,9 @@ import { copPor, tasasDelDia } from "./tasas";
 /**
  * Resumen de finanzas (spec §4 y §8) y exportación para el contador.
  *
- * - MRR: suma de `valor_mensual` de las suscripciones activas, en pesos con la
- *   tasa de hoy (si no hay tasa, solo suma las de pesos y lo dice).
+ * - MRR: suma de `valor_mensual` de las suscripciones activas que ya empezaron
+ *   en el mes mirado (inicio ≤ su último día), en pesos con la tasa de hoy (si
+ *   no hay tasa, solo suma las de pesos y lo dice).
  * - Ingreso del mes: cobros pagados en el mes calendario de Colombia, con la
  *   tasa guardada del día del pago. No se recalcula nunca.
  * - Otros ingresos (7-dic-2026): lo que entra sin ser un cobro (crm_ingresos)
@@ -85,7 +86,7 @@ export async function resumen(actor: Actor, f: { mes?: unknown } = {}, ahora = n
 
   const subs = (await sql<{ empresa_id: number; empresa: string; valor_mensual: string; moneda: "COP" | "EUR" | "USD" }>`
     SELECT s.empresa_id, e.nombre AS empresa, s.valor_mensual, s.moneda
-    FROM crm_suscripciones s JOIN crm_empresas e ON e.id = s.empresa_id WHERE s.estado = 'activa'`).rows;
+    FROM crm_suscripciones s JOIN crm_empresas e ON e.id = s.empresa_id WHERE s.estado = 'activa' AND s.inicio <= ${l.ultimoDia}::date`).rows;
   let tasas: Awaited<ReturnType<typeof tasasDelDia>> | null = null;
   if (subs.some((s) => s.moneda !== "COP")) tasas = await tasasDelDia(hoy, {}, ahora).catch(() => null);
   const mrrDe = (s: (typeof subs)[number]) => (s.moneda === "COP" ? Number(s.valor_mensual) : tasas ? aCop(s.valor_mensual, copPor(s.moneda, tasas)) : 0);
