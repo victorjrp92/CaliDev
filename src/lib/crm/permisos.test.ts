@@ -1,17 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { alcancesValidos, PROHIBIDOS_AGENTE, ROLES, ROLES_AGENTE, tienePermiso } from "./permisos";
+import { alcancesValidos, PERMISOS, PROHIBIDOS_AGENTE, ROLES, ROLES_AGENTE, tienePermiso } from "./permisos";
 
 const victor = { tipo: "humano" as const, rol: "dueno" };
 const karen = { tipo: "humano" as const, rol: "socia" };
 const agente = { tipo: "agente" as const, rol: "agente" };
 
-test("Victor puede todo; Karen aprueba pero no gestiona usuarios", () => {
-  assert.equal(tienePermiso(victor, null, "usuarios:gestionar"), true);
-  assert.equal(tienePermiso(karen, null, "aprobaciones:decidir"), true);
-  assert.equal(tienePermiso(karen, null, "oportunidad:ganar"), true);
-  assert.equal(tienePermiso(karen, null, "usuarios:gestionar"), false);
-  assert.equal(tienePermiso(karen, null, "claves:gestionar"), false);
+test("Victor y Karen pueden todo: Karen es administradora", () => {
+  for (const p of PERMISOS) {
+    assert.equal(tienePermiso(victor, null, p), true, `victor ${p}`);
+    assert.equal(tienePermiso(karen, null, p), true, `karen ${p}`);
+  }
 });
 
 test("los agentes no cierran: lo prohibido se niega aunque la clave diga *", () => {

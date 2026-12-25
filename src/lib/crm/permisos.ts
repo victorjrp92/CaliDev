@@ -82,9 +82,9 @@ const TODOS = new Set<Permiso>(PERMISOS);
 
 export const ROLES: Record<Rol, ReadonlySet<Permiso>> = {
   dueno: TODOS,
-  // Karen: todo lo operativo, incluido aprobar. No gestiona usuarios ni claves ajenas, ni las reglas de
-  // comisión, ni aprueba los flujos con los que un agente escribe solo (Victor, 8-dic-2026: «solo yo»).
-  socia: new Set(PERMISOS.filter((p) => !(["usuarios:gestionar", "claves:gestionar", "comisiones:configurar", "flujos:aprobar"] as Permiso[]).includes(p))),
+  // Karen, administradora: lo mismo que el dueño (Victor, 20-dic-2026). Antes no gestionaba usuarios ni
+  // claves ajenas, ni comisiones, ni aprobaba flujos; el rol se conserva aparte por su nombre en pantalla.
+  socia: TODOS,
   // El vendedor: todos los leads y todo lo operativo; de Finanzas solo lo suyo
   // (`finanzas:propias`, filtrado en la API). No fija precios a mano: cotiza con
   // el precio de lista y un descuento con tope; lo que pase del tope va a Aprobaciones.

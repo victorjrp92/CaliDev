@@ -62,10 +62,11 @@ async function flujoListo(dueno: Actor, tipo: "seguimiento" | "adopcion" | "nove
   return aprobarFlujo(dueno, tipo, f.version);
 }
 
-test("permisos: aprobar flujos solo el dueño; socia edita y escribe novedades; agentes nada de flujos", () => {
+test("permisos: aprueban flujos el dueño y la socia (administradora); socia edita y escribe novedades; agentes nada de flujos", () => {
   const u = (rol: string, tipo: "humano" | "agente" = "humano") => ({ rol, tipo });
   assert.equal(tienePermiso(u("dueno"), null, "flujos:aprobar"), true);
-  assert.equal(tienePermiso(u("socia"), null, "flujos:aprobar"), false, "Victor: «solo yo»");
+  assert.equal(tienePermiso(u("socia"), null, "flujos:aprobar"), true, "Victor, 20-dic-2026: Karen es administradora");
+  assert.equal(tienePermiso(u("vendedor"), null, "flujos:aprobar"), false);
   assert.equal(tienePermiso(u("socia"), null, "flujos:editar"), true);
   assert.equal(tienePermiso(u("socia"), null, "novedades:escribir"), true);
   assert.equal(tienePermiso(u("vendedor"), null, "flujos:editar"), false);
@@ -86,7 +87,7 @@ test("versión: editar el texto lo deja sin aprobar, encender no; aprobar una ve
   assert.notEqual(editado.aprobado_version, editado.version, "el texto nuevo queda sin aprobar");
   const dias = await editarFlujo(socia, "adopcion", { dias: 9 });
   assert.equal(dias.version, editado.version + 1, "cambiar cada cuánto también se aprueba");
-  await assert.rejects(aprobarFlujo(socia, "adopcion", dias.version), /flujos:aprobar/);
+  await assert.rejects(aprobarFlujo(await usuario("vendedor"), "adopcion", dias.version), /flujos:aprobar/);
   await assert.rejects(aprobarFlujo(dueno, "adopcion", editado.version), codigo(409, "version_cambio"));
   await assert.rejects(editarFlujo(socia, "adopcion", { asunto: "  " }), codigo(400, "campo_requerido"));
   await assert.rejects(editarFlujo(socia, "adopcion", { dias: 0 }), codigo(400, "campo_invalido"));
@@ -271,7 +272,7 @@ test("adopción: sin uso → correo; sigue sin uso y no contestó → tarea; en 
   assert.equal((await tareasDe(contesta.pr)).length, 0, "contestó: no se le llama, se le vuelve a escribir");
 });
 
-test("novedades: la escribe el equipo, la aprueba solo el dueño, llega a los clientes de ese producto una vez", async () => {
+test("novedades: la escribe el equipo, la aprueban dueño o socia, no el vendedor, llega a los clientes de ese producto una vez", async () => {
   await asegurarEsquema();
   const dueno = await usuario("dueno");
   const socia = await usuario("socia");
@@ -292,7 +293,7 @@ test("novedades: la escribe el equipo, la aprueba solo el dueño, llega a los cl
   assert.equal(nov.estado, "borrador");
   await enviarNovedades(cupo());
   assert.equal(correosA(deA.correo).length, 0, "en borrador no sale");
-  await assert.rejects(aprobarNovedad(socia, nov.id), /flujos:aprobar/);
+  await assert.rejects(aprobarNovedad(await usuario("vendedor"), nov.id), /flujos:aprobar/);
   await aprobarNovedad(dueno, nov.id);
   await assert.rejects(aprobarNovedad(dueno, nov.id), codigo(409, "ya_decidida"));
   await enviarNovedades(cupo());

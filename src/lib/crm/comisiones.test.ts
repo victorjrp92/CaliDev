@@ -61,7 +61,7 @@ async function cobroPagado(a: Actor, personaId: number, concepto: "arranque" | "
   return r.cobro.id;
 }
 
-test("permisos: el vendedor no ve finanzas generales ni fija precios; la socia no configura comisiones", async () => {
+test("permisos: el vendedor no ve finanzas generales ni fija precios; la socia (administradora) sí configura comisiones", async () => {
   const v = { tipo: "humano" as const, rol: "vendedor" };
   for (const p of ["finanzas:leer", "finanzas:escribir", "precio:fijar", "comisiones:configurar", "aprobaciones:decidir", "cobros:crear", "usuarios:gestionar"] as const) {
     assert.equal(tienePermiso(v, null, p), false, `el vendedor no debe tener ${p}`);
@@ -69,7 +69,7 @@ test("permisos: el vendedor no ve finanzas generales ni fija precios; la socia n
   for (const p of ["finanzas:propias", "descuento:aplicar", "oportunidad:ganar", "ventas:escribir", "contrato:enviar", "aprobaciones:solicitar"] as const) {
     assert.equal(tienePermiso(v, null, p), true, `el vendedor debe tener ${p}`);
   }
-  assert.equal(tienePermiso({ tipo: "humano", rol: "socia" }, null, "comisiones:configurar"), false);
+  assert.equal(tienePermiso({ tipo: "humano", rol: "socia" }, null, "comisiones:configurar"), true);
   assert.equal(tienePermiso({ tipo: "humano", rol: "dueno" }, null, "comisiones:configurar"), true);
   assert.equal(tienePermiso({ tipo: "agente", rol: "agente" }, null, "descuento:aplicar"), false);
 
