@@ -11,7 +11,7 @@ test("las horas en punto siguen con el id de siempre", () => {
 test("acepta la media hora y vuelve al mismo id", () => {
   const h = horarioDesdeId("2026-11-27T10:30")!;
   assert.equal(h.inicio.toISOString(), "2026-11-27T15:30:00.000Z");
-  assert.equal(h.fin.toISOString(), "2026-11-27T16:30:00.000Z");
+  assert.equal(h.fin.toISOString(), "2026-11-27T16:00:00.000Z");
   assert.equal(idDesdeInicio(h.inicio), "2026-11-27T10:30");
   assert.equal(horarioDeCita({ inicio: "2026-11-27T15:30:00.000Z", tipo: "primera" })?.id, "2026-11-27T10:30");
 });

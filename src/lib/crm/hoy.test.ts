@@ -53,7 +53,7 @@ test("Hoy: citas del día con brief, lo vencido, aprobaciones y permisos por blo
   const c = h.citas!.find((x) => x.id === cita.id);
   assert.ok(c, "la cita del día aparece");
   assert.equal(c.inicio, inicio.toISOString());
-  assert.equal(new Date(c.fin).getTime() - inicio.getTime(), 3600e3);
+  assert.equal(new Date(c.fin).getTime() - inicio.getTime(), 1800e3);
   assert.equal(c.tiene_brief, true);
   assert.equal(c.persona_id, p.id);
   assert.equal(c.oportunidad_id, o.id);

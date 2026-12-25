@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { textoDuracion } from "@/lib/citas/horarios";
 import { SelectorHorarios } from "./selector-horarios";
 
 /**
@@ -85,7 +86,7 @@ export function InvitarCita({
                 tipo === t ? "border-[var(--verde)] bg-[var(--verde)] text-[var(--hueso)]" : "border-[#D8DCD4] bg-white"
               }`}
             >
-              {t === "primera" ? "1.ª videollamada · 1 hora" : "2.ª cita: propuesta · 30 min"}
+              {t === "primera" ? "1.ª videollamada · 30 min" : "2.ª cita: propuesta · 30 min"}
             </button>
           ))}
         </div>
@@ -112,7 +113,7 @@ export function InvitarCita({
           }
         />
       </label>
-      <SelectorHorarios elegidos={horarios} ocupados={ocupados} onChange={setHorarios} duracion={tipo === "segunda" ? "30 minutos" : "1 hora"} />
+      <SelectorHorarios elegidos={horarios} ocupados={ocupados} onChange={setHorarios} duracion={textoDuracion({ tipo })} />
       <button
         type="submit"
         disabled={enviando}
