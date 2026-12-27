@@ -1,0 +1,16 @@
+/*
+ * Página de inicio en español. Todo cuelga de `.rutas-pagina` (el body) para no
+ * tocar el blog ni las páginas que siguen con `senal.css`. El orden importa.
+ */
+@import "./base.css";
+@import "./portada.css";
+@import "./resultados.css";
+@import "./rutas.css";
+@import "./sector.css";
+@import "./seiri.css";
+@import "./sistemas.css";
+@import "./servicios.css";
+@import "./caso.css";
+@import "./equipo.css";
+@import "./preguntas.css";
+@import "./cierre.css";

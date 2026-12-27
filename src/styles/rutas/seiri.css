@@ -1,0 +1,33 @@
+/* Panel de los tres pasos de Seiri. */
+@keyframes da-vueltas{to{stroke-dashoffset:-100}}
+
+.rutas-pagina {
+  .seiri{position:relative;padding-left:var(--sangria);padding-top:clamp(80px,8vw,124px)}
+  .seiri-panel{display:grid;grid-template-columns:1fr 1fr;gap:0 40px;align-items:end;padding:60px 60px 56px;border-radius:14px;background:var(--tinta);color:#fff}
+  .seiri-panel h2 span{color:var(--amarillo);font-family:var(--fuente-japonesa-sei),var(--fuente-japonesa-ri),'Hiragino Sans','Yu Gothic',sans-serif;font-size:.92em;letter-spacing:.02em;white-space:nowrap}
+  .seiri-que p{margin-top:20px;max-width:25em;font-size:1.25rem;line-height:1.45;color:#C6D0EE}
+  .seiri-idea{max-width:15em;font:600 clamp(1.5rem,2.5vw,2.2rem)/1.18 var(--titulo);letter-spacing:-.022em;text-wrap:balance}
+  .seiri-pasos{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:64px}
+  .seiri-pasos svg{width:100%;max-width:300px;height:auto;margin-bottom:24px;overflow:visible}
+  .seiri-pasos h3{display:flex;gap:.5em;text-wrap:balance}
+  .seiri-pasos h3 i{color:var(--amarillo)}
+  .seiri-pasos p{margin-top:8px;color:#C6D0EE}
+  .pieza{fill:var(--tinta);stroke-width:9;transition:transform 1s var(--sale);transition-delay:calc(var(--i,0)*90ms)}
+  .sobras rect{fill:#47527F;fill-opacity:0;stroke:#5E6A9C;stroke-width:2;stroke-dasharray:4 5;transition:fill-opacity .7s ease-out;transition-delay:calc(200ms + var(--i)*160ms)}
+  .lazo{fill:none;stroke:#47527F;stroke-width:12;stroke-dasharray:100;transition:stroke-dashoffset 1.3s cubic-bezier(.45,0,.15,1)}
+  .tren{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-dasharray:7 93;animation:da-vueltas 11s linear infinite paused}
+  .a-la-vista .tren{animation-play-state:running}
+  .revuelto .pieza[style]{transform:translate(var(--x),var(--y))}
+  .revuelto .sobras rect{fill-opacity:1}
+  .revuelto .lazo{stroke-dashoffset:100}
+  @media (max-width:900px){
+    .seiri{padding-top:60px}
+    .seiri-panel{grid-template-columns:minmax(0,1fr);margin-inline:-20px;padding:44px 20px 46px;border-radius:0}
+    .seiri-que p{margin-top:16px;font-size:1.15rem}
+    .seiri-idea{margin-top:22px;max-width:none}
+    .seiri-pasos{grid-template-columns:1fr;gap:30px;margin-top:36px}
+    .seiri-pasos li{display:grid;grid-template-columns:124px 1fr;gap:18px;align-items:center}
+    .seiri-pasos svg{margin:0}
+  }
+  @media (prefers-reduced-motion:reduce){.tren{animation:none}}
+}

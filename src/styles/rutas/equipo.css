@@ -1,0 +1,42 @@
+/* Proceso en cuatro pasos y retratos. */
+.rutas-pagina {
+  .proceso{background:var(--amarillo);padding-block:clamp(72px,7.5vw,112px)}
+  .proceso-cabeza p{margin-top:16px;font-size:1.35rem;line-height:1.35}
+  .pasos{display:grid;grid-template-columns:repeat(4,1fr);margin-top:clamp(36px,4vw,60px);position:relative}
+  .pasos li{position:relative;padding-right:32px}
+  .pasos li::before{content:"";position:absolute;left:0;right:0;top:19px;height:14px;background:var(--tinta)}
+  .pasos li:last-child::before{right:calc(100% - 26px)}
+  .pasos i{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#fff;border:7px solid var(--tinta);font:700 1.25rem/1 var(--titulo);margin-bottom:20px}
+  .pasos p{margin-top:8px}
+  .palabra{margin-top:clamp(44px,5vw,72px);font:700 clamp(1.7rem,3.1vw,2.9rem)/1.08 var(--titulo);letter-spacing:-.03em;max-width:19em;text-wrap:balance}
+  .tratos{display:grid;grid-template-columns:repeat(3,1fr);gap:24px 48px;margin-top:clamp(28px,3vw,44px)}
+  .tratos b{font-weight:700}
+  .equipo{display:grid;grid-template-columns:4fr 4fr 4fr;gap:36px 40px;padding-block:clamp(72px,8vw,120px)}
+  .equipo h2{font-size:clamp(2rem,3.3vw,3rem)}
+  .equipo-cabeza p{margin-top:18px;font-size:1.1875rem}
+  .retrato img{width:100%;height:auto;aspect-ratio:4/4.5;object-fit:cover;object-position:50% 20%;border-radius:12px}
+  .retrato figcaption{padding-top:20px}
+  .retrato h3{font-size:1.5rem;margin-bottom:6px}
+  .retrato p{color:var(--tinta-2)}
+  .retrato p b{color:var(--tinta);font-weight:650}
+  .trayectoria{margin-top:12px}
+  .trayectoria summary{display:inline-flex;align-items:center;min-height:44px;list-style:none;cursor:pointer;font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.3em;text-decoration-color:var(--amarillo);transition:text-decoration-color .2s}
+  .trayectoria summary::-webkit-details-marker{display:none}
+  .trayectoria summary:hover{text-decoration-color:currentColor}
+  .trayectoria ul{display:grid;gap:10px;padding-top:8px}
+  .trayectoria li{position:relative;padding-left:24px;color:var(--tinta-2)}
+  .trayectoria li::before{content:"";position:absolute;left:0;top:.62em;width:13px;height:6px;border-radius:3px;background:var(--cobalto)}
+  @media (max-width:900px){
+    .proceso,.equipo{padding-block:60px}
+    .pasos{grid-template-columns:1fr;gap:26px}
+    .pasos li{display:grid;grid-template-columns:70px 1fr;padding-right:0}
+    .pasos li::before{left:15px;right:auto;top:20px;width:10px;height:calc(100% + 26px)}
+    .pasos li:last-child::before{display:none}
+    .pasos i{grid-row:1/3;width:40px;height:40px;border-width:5px;font-size:1.05rem;margin:0}
+    .pasos h3{padding-top:8px}
+    .tratos{grid-template-columns:1fr;gap:18px}
+    .equipo{grid-template-columns:minmax(0,1fr);gap:36px}
+    .retrato img{aspect-ratio:1/1}
+    .equipo-cabeza{grid-column:1/-1}
+  }
+}
