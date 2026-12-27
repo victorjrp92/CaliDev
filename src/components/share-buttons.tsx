@@ -43,15 +43,15 @@ export function ShareButtons({ title }: { title: string }) {
   ];
 
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-      <span className="mono text-[var(--verde)]">{t("share")}</span>
+    <div className="compartir">
+      <span>{t("share")}</span>
       {destinos.map((d) => (
         <a
           key={d.nombre}
           href={d.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="titulo-articulo"
+          className="enlace"
         >
           {d.nombre}
         </a>

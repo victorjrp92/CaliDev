@@ -68,7 +68,7 @@ function grupoHreflang(ruta: string): Idiomas {
  * un grupo hreflang tiene que ser autocanónico —las tres URLs se avalan entre
  * ellas—, así que una página cuyo canonical apunta a otro idioma no puede
  * declarar el grupo sin invalidarlo entero. Hoy el único caso es el artículo del
- * blog; ver el comentario de `src/app/[locale]/blog/[slug]/page.tsx`.
+ * blog; ver el comentario de `src/app/[locale]/(rutas)/blog/[slug]/page.tsx`.
  */
 export function alternatesDe(
   locale: string,

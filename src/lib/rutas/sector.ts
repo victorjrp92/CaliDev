@@ -1,4 +1,5 @@
 import { porId, todos } from "@/lib/rutas/dom";
+import type { Idioma } from "@/lib/rutas/idioma";
 import { SECTORES, type ClaveSector, type TextosSector } from "@/lib/rutas/sectores";
 import { enlaceWhatsapp } from "@/lib/whatsapp";
 
@@ -8,6 +9,9 @@ export type Sector = {
   elegir: (clave: string) => void;
   alCambiar: (hacer: () => void) => void;
 };
+
+/** Con lo que se presenta en el mensaje: «Tengo una constructora». */
+const TENGO: Record<Idioma, string> = { es: "Tengo", en: "I run" };
 
 function paso([nombre, detalle]: [string, string]): HTMLLIElement {
   const li = document.createElement("li");
@@ -23,7 +27,8 @@ function paso([nombre, detalle]: [string, string]): HTMLLIElement {
  * La persona dice qué tipo de empresa tiene y la página habla de esa empresa.
  * Si vuelve a tocar el mismo botón, se quita.
  */
-export function montarSector(signal: AbortSignal): Sector {
+export function montarSector(idioma: Idioma, signal: AbortSignal): Sector {
+  const sectores = SECTORES[idioma];
   const botones = todos(".sector");
   const lista = porId("sistemas");
   const sistemas = todos(".sistema");
@@ -40,10 +45,10 @@ export function montarSector(signal: AbortSignal): Sector {
     .map((a) => ({ a, texto: new URL(a.href).searchParams.get("text") ?? "" }));
   const avisar: (() => void)[] = [];
   let actual: ClaveSector | "" = "";
-  const textos = () => (actual ? SECTORES[actual] : undefined);
+  const textos = () => (actual ? sectores[actual] : undefined);
 
   function elegir(clave: string) {
-    actual = Object.hasOwn(SECTORES, clave) ? (clave as ClaveSector) : "";
+    actual = Object.hasOwn(sectores, clave) ? (clave as ClaveSector) : "";
     const t = textos();
     const esSuyo = (pieza: HTMLElement) => pieza.dataset.sector === actual;
     botones.forEach((b) => b.setAttribute("aria-pressed", String(esSuyo(b))));
@@ -57,7 +62,7 @@ export function montarSector(signal: AbortSignal): Sector {
     });
     cierre.textContent = t ? t.negocio : cierreInicial;
     enlaces.forEach(({ a, texto }) => {
-      a.href = enlaceWhatsapp(t?.soy ? `${texto} Tengo ${t.soy}.` : texto);
+      a.href = enlaceWhatsapp(t?.soy ? `${texto} ${TENGO[idioma]} ${t.soy}.` : texto);
     });
     avisar.forEach((hacer) => hacer());
   }

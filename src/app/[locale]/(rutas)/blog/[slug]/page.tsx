@@ -4,8 +4,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { ShareButtons } from '@/components/share-buttons';
 import { BloqueCodigo } from '@/components/blog/bloque-codigo';
-import { Panel } from '@/components/senal/panel';
-import { Link } from '@/i18n/routing';
+import { FichaArticulo } from '@/components/blog/ficha-articulo';
 import { alternatesDe, urlCanonica } from '@/lib/canonica';
 import remarkGfm from 'remark-gfm';
 import rehypeSlug from 'rehype-slug';
@@ -71,32 +70,28 @@ export default async function BlogPostPage({ params }: { params: Promise<{ local
     year: 'numeric',
     month: 'long',
     day: 'numeric',
+    timeZone: 'UTC',
   });
 
   return (
-    <main>
-      {/* La cabecera va en verde para que el artículo empiece con un respiro
-          oscuro y el texto arranque en el papel, como en un libro. */}
-      <Panel fondo="verde">
-        <p className="mono text-[var(--lima)]">
-          {post.category} · {fecha} · {post.readingTime}
-        </p>
-        <h1 className="mt-6 max-w-[22ch] text-[clamp(2.1rem,5vw,3.8rem)] font-extrabold leading-[1.02] tracking-[-0.035em] text-balance">
-          {post.title}
-        </h1>
-        <p className="mt-6 max-w-[58ch] text-[clamp(1.05rem,1.6vw,1.25rem)] leading-[1.6] opacity-75">
-          {post.description}
-        </p>
-        <p className="mono mt-8 opacity-55">
-          {t('author')}: {post.author}
-        </p>
-      </Panel>
+    <>
+      <header className="blog-cabeza articulo-cabeza">
+        <div className="ancho">
+          <p className="dato">
+            {post.category} · {fecha} · {parseInt(post.readingTime)} {t('min_read')}
+          </p>
+          <h1>{post.title}</h1>
+          <p>{post.description}</p>
+          <p className="dato">
+            {t('author')}: {post.author}
+          </p>
+        </div>
+      </header>
 
-      <Panel fondo="hueso">
-        {/* 68 caracteres de medida: por encima de eso el ojo pierde el salto de
-            línea y hay que releer. Los estilos de `.articulo` viven en senal.css
-            porque MDX genera las etiquetas y aquí no hay dónde ponerles clase. */}
-        <article className="articulo mx-auto max-w-[68ch]">
+      <div className="ancho articulo-caja">
+        {/* Los estilos de `.articulo` viven en rutas/blog.css porque MDX genera
+            las etiquetas y aquí no hay dónde ponerles clase. */}
+        <article className="articulo">
           <MDXRemote
             source={post.content}
             components={{ pre: (p) => <BloqueCodigo {...p} copiar={t('copiar')} copiado={t('copiado')} /> }}
@@ -108,34 +103,21 @@ export default async function BlogPostPage({ params }: { params: Promise<{ local
             }}
           />
         </article>
-
-        <div className="mx-auto mt-16 max-w-[68ch] border-t border-[var(--linea-tinta)] pt-8">
-          <ShareButtons title={post.title} />
-        </div>
-      </Panel>
+        <ShareButtons title={post.title} />
+      </div>
 
       {relacionados.length > 0 && (
-        <Panel fondo="niebla">
-          <h2 className="text-[clamp(1.5rem,3vw,2.1rem)] font-extrabold leading-[1.1] tracking-[-0.03em]">
-            {t('related')}
-          </h2>
-          <ul className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
-            {relacionados.map((r) => (
-              <li key={r.slug} className="border-t border-[var(--linea-tinta)] pt-6">
-                <p className="mono text-[var(--verde)]">
-                  {r.category} · {r.readingTime}
-                </p>
-                <h3 className="mt-4 text-[1.2rem] font-semibold leading-[1.25] tracking-[-0.02em]">
-                  <Link href={`/blog/${r.slug}`} className="titulo-articulo">
-                    {r.title}
-                  </Link>
-                </h3>
-                <p className="mt-3 leading-[1.6] opacity-70">{r.description}</p>
-              </li>
-            ))}
-          </ul>
-        </Panel>
+        <section className="blog-mas">
+          <div className="ancho">
+            <h2>{t('related')}</h2>
+            <ul className="fichas">
+              {relacionados.map((r) => (
+                <FichaArticulo key={r.slug} post={r} />
+              ))}
+            </ul>
+          </div>
+        </section>
       )}
-    </main>
+    </>
   );
 }

@@ -24,6 +24,7 @@
   .dias u{text-decoration:none;text-align:center;font-weight:500;font-size:1rem;line-height:1}
   .voz p{font-size:1.1875rem;line-height:1.5}
   .voz p::before{content:"«"}.voz p::after{content:"»"}
+  .voz p:lang(en)::before{content:"“"}.voz p:lang(en)::after{content:"”"}
   .voz footer{display:flex;align-items:center;gap:14px;margin-top:20px}
   .voz footer img{width:56px;height:56px;border-radius:50%;object-fit:cover}
   .voz cite{font-style:normal;font-size:1rem;line-height:1.35}

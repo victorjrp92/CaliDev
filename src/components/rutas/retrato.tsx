@@ -1,6 +1,7 @@
 import Image from "next/image";
+import type { ConIdioma } from "@/lib/rutas/idioma";
 
-type Props = {
+type Props = ConIdioma & {
   foto: string;
   nombre: string;
   /** Qué hace por el cliente, en una frase. */
@@ -10,15 +11,15 @@ type Props = {
 };
 
 /** Retrato con su papel y la trayectoria plegada. */
-export function Retrato({ foto, nombre, papel, trayectoria, children }: Props) {
+export function Retrato({ idioma, foto, nombre, papel, trayectoria, children }: Props) {
   return (
     <figure className="retrato">
-      <Image src={foto} width={720} height={900} sizes="(max-width: 900px) 95vw, 405px" alt={`Retrato de ${nombre}`} />
+      <Image src={foto} width={720} height={900} sizes="(max-width: 900px) 95vw, 405px" alt={idioma === "es" ? `Retrato de ${nombre}` : `Portrait of ${nombre}`} />
       <figcaption>
         <h3>{nombre}</h3>
         <p><b>{papel}</b> {children}</p>
         <details className="trayectoria">
-          <summary>Conoce su trayectoria</summary>
+          <summary>{idioma === "es" ? "Conoce su trayectoria" : "See their experience"}</summary>
           <ul>
             {trayectoria.map((punto) => (
               <li key={punto}>{punto}</li>

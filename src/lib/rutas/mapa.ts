@@ -1,4 +1,5 @@
 import { alCambiarTamano, alCargarLetra, esMovil, porId, sinMovimiento, todos } from "@/lib/rutas/dom";
+import type { Idioma } from "@/lib/rutas/idioma";
 import { linea, nudo, trazo, type Punto } from "@/lib/rutas/metro";
 import { CON_SISTEMA_A_MEDIDA, PROBLEMAS } from "@/lib/rutas/problemas";
 import type { Sector } from "@/lib/rutas/sector";
@@ -15,15 +16,26 @@ const GRIS_DEL_NUDO = "#8D9AC0";
 const NO_ME_CONOCEN = 3;
 const NO_SE_QUE_ES = 5;
 
+const TEXTO = {
+  es: {
+    pagina: (empresa = "tu empresa") => `Con una página web hecha para ${empresa}.`,
+    consultoria: "Con nuestra consultoría. Primero entendemos; después construimos, si hace falta.",
+    mensaje: (problema: string, soy?: string) =>
+      `Hola, vengo de calidev.dev. ${soy ? `Tengo ${soy}. ` : ""}Lo que más nos frena hoy: ${problema}.`,
+  },
+  en: {
+    pagina: (empresa = "your business") => `With a website made for ${empresa}.`,
+    consultoria: "With our consulting. First we understand; then we build, if it's needed.",
+    mensaje: (problema: string, soy?: string) =>
+      `Hi, I found you on calidev.dev. ${soy ? `I run ${soy}. ` : ""}What's holding us back most today: ${problema}.`,
+  },
+};
+
 /** Con qué lo arreglaríamos: una página, la consultoría o el sistema de su sector. */
-function conQue(posicion: number, textos?: TextosSector): string {
-  if (posicion === NO_ME_CONOCEN) {
-    return `Con una página web hecha para ${textos?.soy ? textos.negocio : "tu empresa"}.`;
-  }
-  if (posicion === NO_SE_QUE_ES) {
-    return "Con nuestra consultoría. Primero entendemos; después construimos, si hace falta.";
-  }
-  if (!textos) return CON_SISTEMA_A_MEDIDA;
+function conQue(idioma: Idioma, posicion: number, textos?: TextosSector): string {
+  if (posicion === NO_ME_CONOCEN) return TEXTO[idioma].pagina(textos?.soy && textos.negocio);
+  if (posicion === NO_SE_QUE_ES) return TEXTO[idioma].consultoria;
+  if (!textos) return CON_SISTEMA_A_MEDIDA[idioma];
   return textos.con?.[posicion] ?? textos.sistema;
 }
 
@@ -36,7 +48,8 @@ function parada(texto: string): HTMLLIElement {
 }
 
 /** Selector de problemas: el nudo de hoy sale convertido en una línea con paradas. */
-export function montarMapa(sector: Sector, signal: AbortSignal): Mapa {
+export function montarMapa(idioma: Idioma, sector: Sector, signal: AbortSignal): Mapa {
+  const problemas = PROBLEMAS[idioma];
   const mapa = porId("mapa");
   const dibujo = porId<SVGSVGElement>("mapa-trazo");
   const lista = porId("paradas");
@@ -90,7 +103,7 @@ export function montarMapa(sector: Sector, signal: AbortSignal): Mapa {
       const baja = primera[1] - y;
       puntos = [sale, [sale[0] + 4, y], [sale[0] + 4 + baja, primera[1]], ultima];
     }
-    const via = trazo(dibujo, linea(puntos, 18), color(PROBLEMAS[actual].color), grosor, { "stroke-linecap": "round" });
+    const via = trazo(dibujo, linea(puntos, 18), color(problemas[actual].color), grosor, { "stroke-linecap": "round" });
     if (!animar || quieto) return;
     const largo = via.getTotalLength();
     via.style.strokeDasharray = String(largo);
@@ -110,13 +123,12 @@ export function montarMapa(sector: Sector, signal: AbortSignal): Mapa {
   }
 
   function escribir() {
-    const problema = PROBLEMAS[actual];
+    const problema = problemas[actual];
     const textos = sector.textos();
     hoy.textContent = textos?.hoy[actual] || problema.hoy;
     luego.textContent = textos?.luego[actual] || problema.luego;
-    con.textContent = conQue(actual, textos);
-    const quien = textos?.soy ? `Tengo ${textos.soy}. ` : "";
-    enlace.href = enlaceWhatsapp(`Hola, vengo de calidev.dev. ${quien}Lo que más nos frena hoy: ${problema.wa}.`);
+    con.textContent = conQue(idioma, actual, textos);
+    enlace.href = enlaceWhatsapp(TEXTO[idioma].mensaje(problema.wa, textos?.soy));
   }
 
   /** En el celular la respuesta queda debajo de los botones: se acerca si no se ve. */
@@ -128,7 +140,7 @@ export function montarMapa(sector: Sector, signal: AbortSignal): Mapa {
 
   function elegir(posicion: number, sinMover = false) {
     actual = posicion;
-    const problema = PROBLEMAS[posicion];
+    const problema = problemas[posicion];
     botones.forEach((b, i) => b.setAttribute("aria-pressed", String(i === posicion)));
     mapa.dataset.color = problema.color;
     escribir();

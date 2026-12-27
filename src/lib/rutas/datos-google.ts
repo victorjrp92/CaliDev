@@ -1,3 +1,4 @@
+import type { Idioma } from "@/lib/rutas/idioma";
 import { PREGUNTAS_FRECUENTES } from "@/lib/rutas/preguntas-frecuentes";
 import { SITIO } from "@/lib/sitio";
 
@@ -14,12 +15,12 @@ export const FICHA_EMPRESA = {
 };
 
 /** Solo las que se ven al entrar: las de un sector están ocultas hasta que alguien lo elige. */
-export const FICHA_PREGUNTAS = {
+export const fichaPreguntas = (idioma: Idioma) => ({
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  mainEntity: PREGUNTAS_FRECUENTES.filter(({ sector }) => !sector).map(({ pregunta, respuesta }) => ({
+  mainEntity: PREGUNTAS_FRECUENTES[idioma].filter(({ sector }) => !sector).map(({ pregunta, respuesta }) => ({
     "@type": "Question",
     name: pregunta,
     acceptedAnswer: { "@type": "Answer", text: respuesta },
   })),
-};
+});

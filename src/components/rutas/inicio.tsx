@@ -1,3 +1,4 @@
+import { JsonLd } from "@/components/json-ld";
 import { Barra } from "@/components/rutas/barra";
 import { Caso } from "@/components/rutas/caso";
 import { Cierre } from "@/components/rutas/cierre";
@@ -14,40 +15,44 @@ import { Resultados } from "@/components/rutas/resultados";
 import { Seiri } from "@/components/rutas/seiri";
 import { Servicios } from "@/components/rutas/servicios";
 import { Voces } from "@/components/rutas/voces";
+import { FICHA_EMPRESA, fichaPreguntas } from "@/lib/rutas/datos-google";
+import type { ConIdioma } from "@/lib/rutas/idioma";
 
 /**
- * La página de inicio en español.
+ * La página de inicio, en español o en inglés.
  *
  * `#trazado` envuelve de los resultados a los servicios porque las cuatro
  * líneas de color bajan por su margen: `vias.ts` las dibuja midiendo esa caja.
  */
-export function Inicio() {
+export function Inicio({ idioma }: ConIdioma) {
   return (
     <>
+      <JsonLd data={FICHA_EMPRESA} />
+      <JsonLd data={fichaPreguntas(idioma)} />
       <a className="salto" href="#contenido">
-        Ir al contenido
+        {idioma === "es" ? "Ir al contenido" : "Skip to content"}
       </a>
-      <Barra />
+      <Barra idioma={idioma} />
       <main id="contenido">
-        <Portada />
+        <Portada idioma={idioma} />
         <div className="trazado ancho" id="trazado">
           <svg className="vias" id="vias" aria-hidden="true" />
-          <Resultados />
-          <Problemas />
-          <Seiri />
-          <Servicios />
+          <Resultados idioma={idioma} />
+          <Problemas idioma={idioma} />
+          <Seiri idioma={idioma} />
+          <Servicios idioma={idioma} />
         </div>
-        <Caso />
-        <Voces />
-        <Proceso />
-        <Equipo />
-        <Preguntas />
-        <Herramientas />
-        <Cierre />
+        <Caso idioma={idioma} />
+        <Voces idioma={idioma} />
+        <Proceso idioma={idioma} />
+        <Equipo idioma={idioma} />
+        <Preguntas idioma={idioma} />
+        <Herramientas idioma={idioma} />
+        <Cierre idioma={idioma} />
       </main>
-      <Pie />
-      <Flotante />
-      <Interaccion />
+      <Pie idioma={idioma} />
+      <Flotante idioma={idioma} />
+      <Interaccion idioma={idioma} />
     </>
   );
 }

@@ -1,14 +1,35 @@
+import type { Idioma } from "@/lib/rutas/idioma";
 import type { Mapa } from "@/lib/rutas/mapa";
 import type { Sector } from "@/lib/rutas/sector";
 
-/** Titular y problema (por posición en `problemas.ts`) de cada anuncio o correo. */
-const CASOS: Record<string, { titular: string; problema: number }> = {
-  tiempo: { titular: "Tu empresa puede funcionar sin que estés en todo", problema: 0 },
-  plata: { titular: "Te ayudamos a saber cuánto te deja tu negocio", problema: 1 },
-  excel: { titular: "Toda tu empresa en un solo lugar, no en veinte Excel", problema: 2 },
-  clientes: { titular: "Que te encuentren y entiendan lo que vendes", problema: 3 },
-  repetir: { titular: "Deja de hacer a mano lo mismo todos los días", problema: 4 },
-  empezar: { titular: "Te decimos qué arreglar primero en tu empresa", problema: 5 },
+/** Problema (por posición en `problemas.ts`) del que habla cada anuncio o correo. */
+const CASOS = { tiempo: 0, plata: 1, excel: 2, clientes: 3, repetir: 4, empezar: 5 };
+
+const TEXTO = {
+  es: {
+    titulares: {
+      tiempo: "Tu empresa puede funcionar sin que estés en todo",
+      plata: "Te ayudamos a saber cuánto te deja tu negocio",
+      excel: "Toda tu empresa en un solo lugar, no en veinte Excel",
+      clientes: "Que te encuentren y entiendan lo que vendes",
+      repetir: "Deja de hacer a mano lo mismo todos los días",
+      empezar: "Te decimos qué arreglar primero en tu empresa",
+    },
+    sub: "Te ayudamos a organizar mejor tu negocio y construimos la página, la aplicación o el sistema que necesites.",
+    como: "Con Deisy encontramos en qué se le iba el tiempo. Hoy dirige a 33 personas y trabaja seis horas menos al día.",
+  },
+  en: {
+    titulares: {
+      tiempo: "Your company can run without you in the middle of everything",
+      plata: "We help you see what your business really earns",
+      excel: "Your whole company in one place, not in twenty Excel files",
+      clientes: "Get found, and make people understand what you sell",
+      repetir: "Stop doing the same thing by hand every day",
+      empezar: "We tell you what to fix first in your company",
+    },
+    sub: "We help you organize your business better, and we build the website, app or system you need.",
+    como: "With Deisy, we found where the time was going. Today she leads 33 people and works six hours less a day.",
+  },
 };
 
 function escribir(selector: string, texto: string) {
@@ -25,20 +46,15 @@ function pedido(nombre: "caso" | "sector"): string {
 }
 
 /** La página se adapta a de dónde llega la visita: `/es?caso=plata` y `/es?sector=hotel`. */
-export function montarOrigen(sector: Sector, mapa: Mapa): void {
+export function montarOrigen(idioma: Idioma, sector: Sector, mapa: Mapa): void {
   const suSector = pedido("sector");
   if (suSector) sector.elegir(suSector);
   const clave = pedido("caso");
   if (!Object.hasOwn(CASOS, clave)) return;
-  const { titular, problema } = CASOS[clave];
-  escribir(".portada h1", titular);
-  escribir(
-    ".portada-sub",
-    "Te ayudamos a organizar mejor tu negocio y construimos la página, la aplicación o el sistema que necesites.",
-  );
-  escribir(
-    ".portada-como",
-    "Con Deisy encontramos en qué se le iba el tiempo. Hoy dirige a 33 personas y trabaja seis horas menos al día.",
-  );
-  mapa.elegir(problema, true);
+  const caso = clave as keyof typeof CASOS;
+  const { titulares, sub, como } = TEXTO[idioma];
+  escribir(".portada h1", titulares[caso]);
+  escribir(".portada-sub", sub);
+  escribir(".portada-como", como);
+  mapa.elegir(CASOS[caso], true);
 }

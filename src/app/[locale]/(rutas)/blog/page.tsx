@@ -2,8 +2,6 @@ import { getAllPosts, getAllCategories, getPostsInOtherLanguages } from '@/lib/b
 import { getTranslations } from 'next-intl/server';
 import { BlogList } from '@/components/blog-list';
 import { OtrosIdiomas } from '@/components/otros-idiomas';
-import { Panel } from '@/components/senal/panel';
-import { Titular } from '@/components/senal/titular';
 import { alternatesDe } from '@/lib/canonica';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -38,27 +36,26 @@ export default async function BlogPage({ params }: { params: Promise<{ locale: s
   const otros = getPostsInOtherLanguages(locale);
 
   return (
-    <main>
-      <Panel fondo="verde">
-        <Titular etiqueta="Blog" nivel="h1" entrada={t('subtitle')}>
-          {t('title')}
-        </Titular>
-      </Panel>
+    <>
+      <header className="blog-cabeza">
+        <div className="ancho">
+          <h1>{t('title')}</h1>
+          <p>{t('subtitle')}</p>
+        </div>
+      </header>
 
-      <Panel fondo="hueso">
+      <div className="ancho blog-lista">
         {posts.length > 0 ? (
           <BlogList posts={posts} categories={categories} />
         ) : (
-          <div className="max-w-[46ch]">
-            <h2 className="text-[clamp(1.6rem,3.2vw,2.4rem)] font-extrabold leading-[1.1] tracking-[-0.03em]">
-              {t('vacio_titulo')}
-            </h2>
-            <p className="mt-5 text-[1.0625rem] leading-[1.7] opacity-75">{t('vacio_desc')}</p>
+          <div className="blog-vacio">
+            <h2>{t('vacio_titulo')}</h2>
+            <p>{t('vacio_desc')}</p>
           </div>
         )}
-      </Panel>
+      </div>
 
       {otros.length > 0 && <OtrosIdiomas posts={otros} />}
-    </main>
+    </>
   );
 }

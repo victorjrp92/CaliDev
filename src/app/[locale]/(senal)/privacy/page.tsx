@@ -47,7 +47,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
       </Panel>
 
       <Panel fondo="hueso">
-        <article className="articulo articulo-legal mx-auto max-w-[68ch]">
+        <article className="articulo-legal mx-auto max-w-[68ch]">
           <MDXRemote
             source={texto.contenido}
             options={{ mdxOptions: { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeSlug] } }}

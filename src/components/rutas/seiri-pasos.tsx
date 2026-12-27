@@ -1,7 +1,22 @@
+import type { ConIdioma } from "@/lib/rutas/idioma";
 import { variables } from "@/lib/rutas/variables";
 
+const TEXTO = {
+  es: [
+    ["Quitamos lo que sobra", "Tareas repetidas, papeles y pasos que no ayudan."],
+    ["Ordenamos lo que queda", "Todo en un solo lugar y fácil de encontrar."],
+    ["Hacemos que se mantenga funcionando", "El sistema cuida el orden aunque tú no estés."],
+  ],
+  en: [
+    ["We remove what's in the way", "Repeated tasks, paperwork and steps that don't help."],
+    ["We put the rest in order", "Everything in one place and easy to find."],
+    ["We make sure it keeps working", "The system looks after the order even when you're not there."],
+  ],
+};
+
 /** Los tres pasos de Seiri, dibujados. `seiri.ts` los pone en marcha al llegar a ellos. */
-export function SeiriPasos() {
+export function SeiriPasos({ idioma }: ConIdioma) {
+  const [quitar, ordenar, mantener] = TEXTO[idioma];
   return (
     <ol className="seiri-pasos" id="seiri-pasos">
       <li>
@@ -19,8 +34,8 @@ export function SeiriPasos() {
           <circle className="pieza" cx="236" cy="42" r="15" stroke="#7E97FF" />
         </svg>
         <div>
-          <h3><i>1</i>Quitamos lo que sobra</h3>
-          <p>Tareas repetidas, papeles y pasos que no ayudan.</p>
+          <h3><i>1</i>{quitar[0]}</h3>
+          <p>{quitar[1]}</p>
         </div>
       </li>
       <li>
@@ -31,8 +46,8 @@ export function SeiriPasos() {
           <circle className="pieza" cx="252" cy="75" r="15" stroke="#7E97FF" style={variables({ "--x": "-16px", "--y": "-33px", "--i": 3 })} />
         </svg>
         <div>
-          <h3><i>2</i>Ordenamos lo que queda</h3>
-          <p>Todo en un solo lugar y fácil de encontrar.</p>
+          <h3><i>2</i>{ordenar[0]}</h3>
+          <p>{ordenar[1]}</p>
         </div>
       </li>
       <li>
@@ -53,8 +68,8 @@ export function SeiriPasos() {
           <circle className="pieza" cx="110" cy="110" r="15" stroke="#7E97FF" />
         </svg>
         <div>
-          <h3><i>3</i>Hacemos que se mantenga funcionando</h3>
-          <p>El sistema cuida el orden aunque tú no estés.</p>
+          <h3><i>3</i>{mantener[0]}</h3>
+          <p>{mantener[1]}</p>
         </div>
       </li>
     </ol>

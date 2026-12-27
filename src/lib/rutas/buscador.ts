@@ -12,12 +12,16 @@ export type Tema = {
   enTexto: Set<string>;
 };
 
+/** En español y en inglés: las dos páginas usan el mismo buscador. */
 const VACIAS = new Set(
   (
     "a al algo ante asi con como cual cuales cuanto cuantos cuantas de del desde donde el ella ellos en entre era es " +
     "esa ese eso esta estan este esto estoy fue ha hacen hacer hago hay la las le les lo los mas me mi mis muy no nos " +
     "o para pero por porque puede pueden puedo que quiero se ser si sin sobre son soy su sus tambien te tengo tiene " +
-    "tienen tu tus un una uno unos usted ustedes va y ya yo necesito trabajo negocio empresa"
+    "tienen tu tus un una uno unos usted ustedes va y ya yo necesito trabajo negocio empresa " +
+    "an and any are be but can could did do does doing for from get give got had has have having he her his how i if in is it " +
+    "its just make many my of on or our she should so some than that the their them there these they this to too us use was " +
+    "we were what when which who why will with would you your need want work works working business company please"
   ).split(" "),
 );
 
