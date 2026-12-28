@@ -74,6 +74,7 @@ export function tableroProceso(p: Proceso, tareas: Tarea[], ahora = new Date()):
         mensaje: null,
         proximoPaso: t.vence_at ? fecha(t.vence_at) : null,
         contacto: null,
+        responsableId: t.asignada_a,
         avance: e.clave === final ? null : avanceDe(t.created_at, t.etapa_at, ahora),
       };
     });

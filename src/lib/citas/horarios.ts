@@ -1,7 +1,7 @@
 /**
  * Horarios de las videollamadas de diagnóstico.
  *
- * Citas de una hora en hora de Colombia. Víctor vive en Frankfurt: cada
+ * Citas de media hora en hora de Colombia. Víctor vive en Frankfurt: cada
  * horario se construye con el desfase de Colombia (-05:00, sin horario de
  * verano) para que no dependa de la zona del servidor ni de quien lo lea.
  *
@@ -15,7 +15,9 @@
  */
 import type { Cita } from "@/lib/citas/datos";
 
-export const DURACION_MINUTOS = 60;
+export const DURACION_MINUTOS = 30;
+/** Las sesiones de un cliente están en su contrato como de una hora. */
+export const DURACION_SESION = 60;
 export const ZONA_COLOMBIA = "America/Bogota";
 export const ZONA_VICTOR = "Europe/Berlin";
 /**
@@ -42,7 +44,7 @@ export const DIAS_ADELANTE = 21;
 const FORMATO_ID = /^(\d{4}-\d{2}-\d{2})T(\d{2})(?::(00|30))?$/;
 
 /**
- * Tres tipos de cita: la primera videollamada (diagnóstico, 1 hora), la segunda
+ * Tres tipos de cita: la primera videollamada (diagnóstico, 30 minutos), la segunda
  * cita, donde se presenta la propuesta (30 minutos), y la sesión con un cliente
  * (1 hora, ver lib/citas/sesion.ts). El tipo cambia la duración y los textos de
  * los correos; los horarios y la reserva son iguales.
@@ -54,7 +56,7 @@ export function tipoDe(cita: { tipo?: string | null }): TipoCita {
 }
 
 export function duracionDe(cita: { tipo?: string | null }): number {
-  return tipoDe(cita) === "segunda" ? 30 : DURACION_MINUTOS;
+  return tipoDe(cita) === "sesion" ? DURACION_SESION : DURACION_MINUTOS;
 }
 
 /** «1 hora» o «30 minutos», para los textos. */

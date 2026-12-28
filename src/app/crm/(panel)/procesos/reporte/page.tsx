@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { fechaHora } from "@/lib/crm/formato";
 import { mesActual, metasDe } from "@/lib/crm/metas";
 import { MES_OK, mesMas } from "@/lib/crm/metas-reglas";

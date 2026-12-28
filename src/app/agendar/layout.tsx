@@ -13,7 +13,7 @@ const plex = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variabl
 
 export const metadata: Metadata = {
   title: "Agenda tu videollamada gratuita · CaliDev",
-  description: "Elige un horario para una videollamada gratuita de una hora con CaliDev.",
+  description: "Elige un horario para una videollamada gratuita de 30 minutos con CaliDev.",
   robots: { index: false, follow: false },
 };
 

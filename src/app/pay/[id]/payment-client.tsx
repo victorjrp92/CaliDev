@@ -17,6 +17,16 @@ export function PaymentClient({ link, queryStatus }: { link: PaymentLink; queryS
     );
   }
 
+  if (link.status === 'cancelled') {
+    return (
+      <div className="max-w-md w-full text-center space-y-4 p-8 bg-card rounded-2xl border border-border shadow-lg">
+        <XCircle className="h-16 w-16 text-muted-foreground mx-auto" />
+        <h1 className="text-2xl font-bold">This payment link is no longer active</h1>
+        <p className="text-muted-foreground">This charge was cancelled or rescheduled. If you have a payment agreement, use the link for your new installment or contact us.</p>
+      </div>
+    );
+  }
+
   if (queryStatus === 'cancelled') {
     return (
       <div className="max-w-md w-full text-center space-y-4 p-8 bg-card rounded-2xl border border-border shadow-lg">

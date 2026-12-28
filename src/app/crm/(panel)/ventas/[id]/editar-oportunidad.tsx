@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { llamar } from "@/lib/crm/llamar";
+import { ORIGENES } from "@/lib/crm/listas-venta";
 import { useAccion } from "@/lib/crm/use-accion";
 import { Campo } from "../../campo";
 
-type Valores = { titulo: string; valor_arranque: string; valor_mensual: string; moneda: string; responsable_id: string };
+type Valores = { titulo: string; valor_arranque: string; valor_mensual: string; moneda: string; responsable_id: string; origen: string };
 
-/** Título, responsable y —si quien edita puede fijar precio— los valores. Solo se manda lo que cambió. */
+/** Título, responsable, origen y —si quien edita puede fijar precio— los valores. Solo se manda lo que cambió. */
 export function EditarOportunidad({ id, inicial, precio, usuarios }: { id: number; inicial: Valores; precio: boolean; usuarios: { id: number; nombre: string }[] }) {
   const [f, setF] = useState(inicial);
   const { enviando, error, correr } = useAccion();
@@ -18,6 +19,7 @@ export function EditarOportunidad({ id, inicial, precio, usuarios }: { id: numbe
     const c: Record<string, unknown> = {};
     if (f.titulo !== inicial.titulo) c.titulo = f.titulo;
     if (f.responsable_id !== inicial.responsable_id) c.responsable_id = f.responsable_id ? Number(f.responsable_id) : null;
+    if (f.origen !== inicial.origen) c.origen = f.origen || null;
     if (precio) {
       if (f.valor_arranque !== inicial.valor_arranque) c.valor_arranque = f.valor_arranque || null;
       if (f.valor_mensual !== inicial.valor_mensual) c.valor_mensual = f.valor_mensual || null;
@@ -34,6 +36,12 @@ export function EditarOportunidad({ id, inicial, precio, usuarios }: { id: numbe
         <select value={f.responsable_id} onChange={pon("responsable_id")} className="campo">
           <option value="">— Nadie —</option>
           {usuarios.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
+        </select>
+      </Campo>
+      <Campo etiqueta="Origen">
+        <select value={f.origen} onChange={pon("origen")} className="campo">
+          <option value="">Sin origen</option>
+          {Object.entries(ORIGENES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </Campo>
       {precio && (

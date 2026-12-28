@@ -5,6 +5,7 @@ import { type Actor, ErrorCrm } from "./actor";
 import { diaColombia } from "./agenda";
 import { type Aprobacion, registrarEjecutor, solicitar } from "./aprobaciones";
 import { auditar } from "./auditoria";
+import { liberarSinFallar } from "./comisiones";
 import { aCop, aEur, dia, type Moneda, moneda, monto } from "./dinero";
 import { exigir, puede } from "./guardia";
 import { plata } from "./formato";
@@ -45,6 +46,11 @@ export type Cobro = {
   payment_link_id: string | null;
   estado: "pendiente" | "pagado" | "anulado";
   motivo_anulacion: string | null;
+  /** Apartado por un acuerdo de pago que espera firma (acuerdos.ts): el agente no lo recuerda. */
+  acuerdo_pendiente_id: number | null;
+  /** Cuota nacida de un acuerdo de pago firmado, y su número dentro del plan. */
+  acuerdo_id: number | null;
+  acuerdo_cuota: number | null;
   creado_por: number | null;
   created_at: string;
   /** Calculados: pendiente y vencido; valor en pesos con la tasa guardada; enlace de pago. */
@@ -103,7 +109,8 @@ async function filas(where: { id?: number; estado?: string | null; mora?: boolea
   const r = await sql<Fila>`
     SELECT c.id, c.empresa_id, e.nombre AS empresa, c.persona_id, p.nombre AS persona, p.correo, c.suscripcion_id, c.concepto,
       c.descripcion, c.valor, c.moneda, c.tasa_eur, c.tasa_cop, c.vence_at::text AS vence_at, c.pagado_at, c.metodo,
-      c.payment_link_id, c.estado, c.motivo_anulacion, c.creado_por, c.created_at, pl.receipt_number AS recibo
+      c.payment_link_id, c.estado, c.motivo_anulacion, c.acuerdo_pendiente_id, c.acuerdo_id, c.acuerdo_cuota,
+      c.creado_por, c.created_at, pl.receipt_number AS recibo
     FROM crm_cobros c JOIN crm_empresas e ON e.id = c.empresa_id LEFT JOIN crm_personas p ON p.id = c.persona_id
     LEFT JOIN payment_links pl ON pl.id = c.payment_link_id
     WHERE (${where.id ?? null}::int IS NULL OR c.id = ${where.id ?? null})
@@ -308,6 +315,7 @@ export async function registrarPago(actor: Actor, cobroId: number, d: { metodo?:
   const despues = await cobroPorId(null, cobroId, ahora);
   await auditar(actor, "pagar", "cobro", cobroId, { estado: antes.estado, tasa_eur: antes.tasa_eur, tasa_cop: antes.tasa_cop },
     { estado: "pagado", pagado_at: pagadoAt, metodo, tasa_eur: despues.tasa_eur, tasa_cop: despues.tasa_cop, fuente_tasa: t.fuente });
+  await liberarSinFallar({ empresaId: despues.empresa_id }); // primer pago de una venta: su comisión pasa a «por pagar»
   return despues;
 }
 
@@ -317,8 +325,10 @@ export async function anularCobro(actor: Actor, cobroId: number, motivo: unknown
   if (!m) throw new ErrorCrm(400, "campo_requerido", "Di por qué se anula el cobro.", "motivo");
   const antes = await cobroPorId(null, cobroId, ahora);
   if (antes.estado !== "pendiente") throw new ErrorCrm(409, "no_pendiente", `Solo se anula un cobro pendiente; este está ${antes.estado}.`);
-  const r = await sql`UPDATE crm_cobros SET estado = 'anulado', motivo_anulacion = ${m} WHERE id = ${cobroId} AND estado = 'pendiente' RETURNING id`;
+  if (antes.acuerdo_pendiente_id) throw new ErrorCrm(409, "en_acuerdo", `Este cobro está en el acuerdo de pago N.º ${antes.acuerdo_pendiente_id}, que espera firma. Cancela el acuerdo primero.`);
+  const r = await sql`UPDATE crm_cobros SET estado = 'anulado', motivo_anulacion = ${m} WHERE id = ${cobroId} AND estado = 'pendiente' AND acuerdo_pendiente_id IS NULL RETURNING id`;
   if (!r.rows[0]) throw new ErrorCrm(409, "no_pendiente", "Este cobro cambió mientras tanto. Recarga.");
+  if (antes.payment_link_id) await cancelarEnlaces([antes.payment_link_id]);
   await auditar(actor, "anular", "cobro", cobroId, { estado: antes.estado }, { estado: "anulado", motivo: m });
   return cobroPorId(null, cobroId, ahora);
 }
@@ -329,7 +339,7 @@ export async function anularCobro(actor: Actor, cobroId: number, motivo: unknown
  * queda con la de la creación.
  */
 export async function marcarPagadoPorLink(linkId: string, pagadoAt = new Date()): Promise<number | null> {
-  const c = (await sql<{ id: number; moneda: Moneda; estado: string }>`SELECT id, moneda, estado FROM crm_cobros WHERE payment_link_id = ${linkId}`).rows[0];
+  const c = (await sql<{ id: number; moneda: Moneda; estado: string; empresa_id: number }>`SELECT id, moneda, estado, empresa_id FROM crm_cobros WHERE payment_link_id = ${linkId}`).rows[0];
   if (!c || c.estado !== "pendiente") return null;
   let tasas: { eur: number; cop: number } | null = null;
   try {
@@ -343,7 +353,39 @@ export async function marcarPagadoPorLink(linkId: string, pagadoAt = new Date())
     : await sql`UPDATE crm_cobros SET estado = 'pagado', pagado_at = ${pagadoAt.toISOString()}, metodo = 'stripe' WHERE id = ${c.id} AND estado = 'pendiente' RETURNING id`;
   if (!r.rows[0]) return null;
   await auditar(null, "pagar", "cobro", c.id, { estado: "pendiente" }, { estado: "pagado", metodo: "stripe", enlace: linkId, tasa_eur: tasas?.eur ?? null });
+  await liberarSinFallar({ empresaId: c.empresa_id });
   return c.id;
+}
+
+/**
+ * Un cobro anulado o reprogramado no debe poder pagarse por su enlace de
+ * Stripe: el pago llegaría y no quedaría en ningún cobro (7-dic-2026; antes el
+ * enlace seguía vivo). El checkout rechaza lo que no esté `pending`.
+ */
+export async function cancelarEnlaces(ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  await asegurarPagos();
+  await sql`UPDATE payment_links SET status = 'cancelled' WHERE id = ANY(${ids}::text[]) AND status = 'pending'`;
+}
+
+/** Crea el enlace de Stripe de un cobro que no lo tiene (las cuotas de un acuerdo por Stripe). Idempotente. */
+export async function asegurarEnlace(cobroId: number, ahora = new Date()): Promise<void> {
+  const c = await cobroPorId(null, cobroId, ahora);
+  if (c.metodo !== "stripe" || c.payment_link_id || c.estado !== "pendiente" || c.moneda === "COP") return;
+  await asegurarPagos();
+  const link = `pay_${randomUUID().replace(/-/g, "").slice(0, 20)}`;
+  await savePaymentLink({
+    id: link,
+    client_name: c.persona ? `${c.persona} · ${c.empresa}` : c.empresa,
+    client_email: c.correo ?? undefined,
+    description: c.descripcion ?? `Cuota de ${c.empresa}`,
+    amount: Number(c.valor),
+    currency: c.moneda as "EUR" | "USD",
+    status: "pending",
+    created_at: ahora.toISOString(),
+  });
+  const r = await sql`UPDATE crm_cobros SET payment_link_id = ${link} WHERE id = ${cobroId} AND payment_link_id IS NULL RETURNING id`;
+  if (!r.rows[0]) await cancelarEnlaces([link]); // otro proceso ganó: el enlace sobrante no queda vivo
 }
 
 /** Valor del cobro en EUR con su tasa guardada. */

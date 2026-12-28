@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { cuando } from "@/lib/crm/formato";
 import type { MetaConAvance } from "@/lib/crm/metas";
 import { cantidad, medidaDe, NOMBRE_ESTADO, PROCESOS_META, RECORDATORIOS } from "@/lib/crm/metas-reglas";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import type { ResumenArranque } from "@/lib/crm/proyectos";
 import { fecha } from "@/lib/crm/formato";
 import { CopiarEnlace } from "../../contratos/[id]/copiar-enlace";

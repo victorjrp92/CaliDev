@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { cuando } from "@/lib/crm/formato";
 import { nombreArea } from "@/lib/crm/procesos";
 import type { Tarea } from "@/lib/crm/tareas";

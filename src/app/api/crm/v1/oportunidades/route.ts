@@ -33,6 +33,7 @@ export const POST = api(async (request) => {
     moneda: texto(b, "moneda") ?? undefined,
     responsableId: entero(b, "responsable_id"),
     origen: texto(b, "origen", { max: 60 }),
+    motivoPerdidaClave: texto(b, "motivo_perdida_clave", { max: 40 }),
     motivoPerdida: texto(b, "motivo_perdida", { max: 500 }),
   };
   return idempotente(a, request, async () => ({ estado: 201, cuerpo: { oportunidad: await crearOportunidad(a, d) } }));

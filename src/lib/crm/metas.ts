@@ -255,7 +255,9 @@ export async function recordarMetas(actor: Actor, ahora = new Date()): Promise<{
       await sql`UPDATE crm_tareas SET estado = 'cancelada', cerrada_at = NOW() WHERE meta_id = ${m.id} AND recordatorio AND estado = 'abierta'`;
       continue;
     }
-    const titulo = `Meta de ${nombreDelMes(m.mes)}: ${m.nombre}. ${m.indicacion}${m.estado === "por_empezar" ? " Deja listo el plan." : ""}`.slice(0, 300);
+    // Las tareas las lee todo el equipo, también quien no ve Finanzas: ese recordatorio va sin cifras.
+    const indicacion = medidaDe(m.medida)?.permiso === "finanzas:leer" ? "Mira cómo va en Metas." : m.indicacion;
+    const titulo = `Meta de ${nombreDelMes(m.mes)}: ${m.nombre}. ${indicacion}${m.estado === "por_empezar" ? " Deja listo el plan." : ""}`.slice(0, 300);
     const abierto = await sql`UPDATE crm_tareas SET titulo = ${titulo}, asignada_a = COALESCE(asignada_a, ${m.responsable_id}) WHERE meta_id = ${m.id} AND recordatorio AND estado = 'abierta' RETURNING id`;
     if (abierto.rows[0]) continue;
     const vence = new Date(hasta.getTime() - 60e3).toISOString();

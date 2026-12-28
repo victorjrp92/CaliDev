@@ -1,5 +1,5 @@
 import { horasOcupadas } from "@/lib/citas/datos";
-import { describir, horaCompacta, porDia } from "@/lib/citas/horarios";
+import { describir, horaCompacta, porDia, textoDuracion } from "@/lib/citas/horarios";
 import { horariosAgendaPublica } from "@/lib/citas/libres";
 import { AgendaPublica, type DiaLibre } from "@/components/citas/agenda-publica";
 
@@ -27,7 +27,7 @@ export default async function Agendar({ searchParams }: { searchParams: Promise<
 
   return (
     <main className="mx-auto max-w-xl px-5 pb-16 pt-10">
-      <p className="mono text-[var(--verde)]">Videollamada gratuita · 1 hora</p>
+      <p className="mono text-[var(--verde)]">Videollamada gratuita · {textoDuracion({ tipo: "primera" })}</p>
       <h1 className="mt-3 text-[32px] font-extrabold leading-[1.1] tracking-tight [text-wrap:balance]">Elige cuándo hablamos</h1>
       <p className="mt-3 text-[16px] leading-relaxed text-[#2C3A33]">
         Nos cuentas cómo funciona tu negocio y dónde se te va el tiempo. Sin compromiso: si vemos cómo ayudarte, después te

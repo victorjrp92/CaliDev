@@ -7,6 +7,7 @@ import { resumen } from "./finanzas";
 import { type CierreMetas, cierreReciente } from "./metas-reporte";
 import { listarOportunidades, type Oportunidad } from "./oportunidades";
 import { type Permiso, tienePermiso } from "./permisos";
+import { type VentasHoy, ventasHoy } from "./hoy-ventas";
 import { type Tarjeta, tableroClientes, tableroVenta } from "./tablero";
 import { listarTareas, type Tarea, tareasQuietas } from "./tareas";
 
@@ -59,6 +60,8 @@ export type Hoy = {
   aprobaciones: { total: number; primeras: Aprobacion[] } | null;
   embudo: Embudo | null;
   finanzas: FinanzasHoy | null;
+  /** Lo del vendedor (hoy-ventas.ts): respondieron sin contestar, lo que vence hoy, contactos sin oportunidad y su semana. */
+  ventas: VentasHoy | null;
 };
 
 export type FinanzasHoy = {
@@ -119,7 +122,8 @@ export async function embudo(ahora = new Date()): Promise<Embudo> {
   };
 }
 
-export async function hoy(actor: Actor, opciones: { dia?: string | null; ahora?: Date } = {}): Promise<Hoy> {
+/** `mias` («Mi día»): lo de ventas queda en lo de quien mira y lo que no es de nadie. */
+export async function hoy(actor: Actor, opciones: { dia?: string | null; ahora?: Date; mias?: boolean } = {}): Promise<Hoy> {
   const ahora = opciones.ahora ?? new Date();
   const { dia, desde, hasta } = diaColombia(opciones.dia, ahora);
   const puede = (p: Permiso) => tienePermiso(actor.usuario, actor.alcances, p);
@@ -129,12 +133,17 @@ export async function hoy(actor: Actor, opciones: { dia?: string | null; ahora?:
   const tareas = puede("tareas:leer") ? await listarTareas({ estado: "abierta", venceAntes: hasta.toISOString(), limite: 100 }) : null;
   const quietas = puede("tareas:leer") ? (await tareasQuietas(ahora)).filter((t) => !tareas?.some((x) => x.id === t.id)) : null;
   const cierre = puede("tareas:leer") ? await cierreReciente(actor, ahora) : null;
-  const vencidas = puede("ventas:leer") ? await listarOportunidades({ abiertas: true, vencenAntes: ahora.toISOString(), limite: 100 }) : null;
+  const mias = !!opciones.mias;
+  const yo = actor.usuario.id;
+  const vencidas = puede("ventas:leer")
+    // El filtro va en la consulta: después del tope, las de otros con muchas vencidas dejarían fuera las suyas.
+    ? await listarOportunidades({ abiertas: true, vencenAntes: ahora.toISOString(), deONadie: mias ? yo : null, limite: 100 })
+    : null;
   let enfriandose: Tarjeta[] | null = null;
   if (puede("ventas:leer")) {
     const cols = tableroVenta(await listarOportunidades({ abiertas: true, limite: 1000 }), ahora);
     if (puede("proyectos:leer")) cols.push(...(await tableroClientes(actor, ahora)));
-    enfriandose = cols.flatMap((c) => c.tarjetas).filter((x) => x.frio !== "al_dia")
+    enfriandose = cols.flatMap((c) => c.tarjetas).filter((x) => x.frio !== "al_dia" && (!mias || x.responsableId === null || x.responsableId === yo))
       .sort((x, y) => (y.limite ? y.dias / y.limite : 0) - (x.limite ? x.dias / x.limite : 0));
   }
   let aprobaciones: Hoy["aprobaciones"] = null;
@@ -153,5 +162,9 @@ export async function hoy(actor: Actor, opciones: { dia?: string | null; ahora?:
     };
   }
 
-  return { dia, ahora: ahora.toISOString(), citas, citas_sin_hora: sinHora, tareas, tareas_quietas: quietas, cierre_metas: cierre, oportunidades_vencidas: vencidas, enfriandose, aprobaciones, embudo: e, finanzas };
+  // Solo el día de hoy: «vence hoy» y «respondieron» no tienen sentido mirando otro día.
+  const esHoy = dia === diaColombia(null, ahora).dia;
+  const ventas = puede("ventas:leer") && puede("contactos:leer") && esHoy ? await ventasHoy(actor, { mias, ahora, finDelDia: hasta }) : null;
+
+  return { dia, ahora: ahora.toISOString(), citas, citas_sin_hora: sinHora, tareas, tareas_quietas: quietas, cierre_metas: cierre, oportunidades_vencidas: vencidas, enfriandose, aprobaciones, embudo: e, finanzas, ventas };
 }

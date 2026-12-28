@@ -4,6 +4,7 @@ import { ETAPAS_CLIENTE, type EtapaCliente, etapaCliente, NOMBRE_ETAPA_CLIENTE }
 import { diasDesde, type Frio, frio, GUIA_CLIENTES, GUIA_VENTA, mensajeDe, urgencia } from "./etapas-guia";
 import { plata } from "./formato";
 import { type Avance, avanceDe } from "./procesos";
+import { ORIGENES } from "./listas-venta";
 import type { Oportunidad } from "./oportunidades";
 import { listarProyectos } from "./proyectos";
 import { usoDe } from "./uso";
@@ -36,6 +37,8 @@ export type Tarjeta = {
   contacto: string | null;
   /** Si se movió en la última semana; null si ya no tiene que moverse (terminado o cliente activo). */
   avance: Avance | null;
+  /** Responsable de la oportunidad (Venta); null en Clientes o sin responsable. */
+  responsableId: number | null;
 };
 
 export type Columna = {
@@ -53,7 +56,7 @@ export function tableroVenta(ops: Oportunidad[], ahora = new Date()): Columna[] 
     const tarjetas = ops.filter((o) => o.etapa === e).map((o): Tarjeta => {
       const dias = diasDesde(o.etapa_desde ?? o.created_at, ahora);
       const etiquetas: Tarjeta["etiquetas"] = [];
-      if (o.origen) etiquetas.push({ texto: o.origen });
+      if (o.origen) etiquetas.push({ texto: ORIGENES[o.origen] ?? o.origen });
       if (o.valor_arranque) etiquetas.push({ texto: plata(o.valor_arranque, o.moneda), tono: "verde" });
       return {
         id: o.id,
@@ -73,6 +76,7 @@ export function tableroVenta(ops: Oportunidad[], ahora = new Date()): Columna[] 
         proximoPaso: o.proximo_paso,
         contacto: [o.whatsapp, o.correo].filter(Boolean).join(" · ") || null,
         avance: avanceDe(o.created_at, o.etapa_desde, ahora),
+        responsableId: o.responsable_id,
       };
     });
     return { clave: e, nombre: NOMBRE_ETAPA[e], estrategia: g.estrategia, limite: g.limite, tarjetas: ordenar(tarjetas) };
@@ -116,6 +120,7 @@ export async function tableroClientes(actor: Actor, ahora = new Date()): Promise
       proximoPaso: null,
       contacto: null,
       avance: e === "activo" ? null : avanceDe(p.created_at, p.estado_at, ahora),
+      responsableId: null,
     });
   }
   return ETAPAS_CLIENTE.map((e: EtapaCliente) => ({

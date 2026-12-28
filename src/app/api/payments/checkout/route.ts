@@ -22,6 +22,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Already paid' }, { status: 400 });
     }
 
+    // Anulado o reprogramado en un acuerdo de pago: ya no se cobra por aquí.
+    if (link.status !== 'pending') {
+      return NextResponse.json({ error: 'This payment link is no longer active' }, { status: 410 });
+    }
+
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://calidev.dev';
 
     const session = await stripe.checkout.sessions.create({

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import type { Aprobacion } from "@/lib/crm/aprobaciones";
 import { fechaHora } from "@/lib/crm/formato";
 import { DecidirAprobacion } from "./decidir-aprobacion";

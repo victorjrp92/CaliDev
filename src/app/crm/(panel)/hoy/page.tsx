@@ -9,6 +9,7 @@ import { MetaSemana } from "./meta-semana";
 import { PanelAtencion } from "./panel-atencion";
 import { PanelCitas } from "./panel-citas";
 import { PanelFinanzas } from "./panel-finanzas";
+import { PanelVentas } from "./panel-ventas";
 
 export const metadata: Metadata = { title: "Hoy" };
 
@@ -21,7 +22,7 @@ export default async function Hoy({ searchParams }: Props) {
   const a = await actorDePagina();
   // Antes de leer el día: así el recordatorio de cada meta sale ya en esta carga.
   if (tiene(a, "tareas:leer")) await recordarMetasSiToca(a).catch((e) => console.error("[crm] recordar metas:", e));
-  const h = await hoy(a);
+  const h = await hoy(a, { mias: !equipo });
   const yo = a.usuario.id;
   const tareas = h.tareas && !equipo ? h.tareas.filter((t) => t.asignada_a === null || t.asignada_a === yo) : h.tareas;
   const quietas = h.tareas_quietas && !equipo ? h.tareas_quietas.filter((t) => t.asignada_a === null || t.asignada_a === yo) : h.tareas_quietas;
@@ -40,6 +41,7 @@ export default async function Hoy({ searchParams }: Props) {
           <PanelCitas citas={h.citas} sinHora={h.citas_sin_hora} />
           <PanelAtencion h={h} yo={yo} tareas={tareas} quietas={quietas} />
         </div>
+        {h.ventas && <PanelVentas v={h.ventas} ahora={new Date(h.ahora)} equipo={equipo} puedeEnviar={tiene(a, "mensajes:enviar")} puedeDescartar={tiene(a, "ventas:escribir")} />}
         {h.finanzas && <PanelFinanzas f={h.finanzas} />}
         {h.embudo && <MetaSemana e={h.embudo} />}
       </Cuerpo>

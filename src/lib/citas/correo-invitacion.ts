@@ -100,7 +100,7 @@ export function correoInvitacion(
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${escapar(
     recordatorio
       ? "Siguen libres algunos horarios para la videollamada gratuita. Elige el que te quede mejor."
-      : "Videollamada gratuita de 1 hora para conocer tu negocio. Elige el horario que te quede mejor."
+      : "Videollamada gratuita de 30 minutos para conocer tu negocio. Elige el horario que te quede mejor."
   )}</div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.niebla}">
     <tr><td align="center" style="padding:28px 12px">

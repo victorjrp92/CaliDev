@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import type { CitaAgenda } from "@/lib/crm/agenda";
 import { FilaCita } from "../agenda/fila-cita";
 import { SinPermiso } from "../sin-permiso";

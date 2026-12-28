@@ -67,7 +67,7 @@ export default async function PaginaContrato({ params }: { params: Promise<{ tok
         <div dangerouslySetInnerHTML={{ __html: contrato.html }} />
       </article>
 
-      {!yaFirme && <FormularioFirma token={firmante.token} etiqueta={firmante.etiqueta} empresaSugerida={firmante.rol === "clienta" ? "" : "CaliDev"} />}
+      {!yaFirme && <FormularioFirma token={firmante.token} etiqueta={firmante.etiqueta} empresaSugerida={firmante.rol === "calidev" ? "CaliDev" : ""} />}
 
       <Constancia firmantes={firmantes} huella={contrato.huella} huellaCoincide={huellaDe(contrato.html) === contrato.huella} creado={contrato.created_at} />
     </main>

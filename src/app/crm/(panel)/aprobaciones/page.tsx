@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { listarAprobaciones } from "@/lib/crm/aprobaciones";
 import { listarAuditoria } from "@/lib/crm/auditoria";
 import { actorDePagina, tiene } from "@/lib/crm/pagina";

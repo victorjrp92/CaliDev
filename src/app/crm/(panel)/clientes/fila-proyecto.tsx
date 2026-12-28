@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import type { Proyecto } from "@/lib/crm/proyectos";
 import { AvanceArranque } from "./avance-arranque";
 import { PillEstado } from "./pill-estado";

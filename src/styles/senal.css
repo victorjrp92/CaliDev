@@ -391,47 +391,19 @@
 }
 
 /*
- * Enlaces de título en el blog.
- *
- * El subrayado lima crece de izquierda a derecha al acercarse. El lima va como
- * subrayado y nunca como color de texto sobre claro: sobre hueso da 1,5:1 y
- * sería ilegible, pero como forma —una barra de 2 px— no hay nada que
- * descifrar, así que la regla del contraste de texto no aplica.
+ * Cuerpo de los textos legales. Las etiquetas las genera MDX: se estilan por
+ * descendencia. El blog tiene los suyos en `rutas/blog.css`.
  */
-.titulo-articulo {
-  background-image: linear-gradient(var(--lima), var(--lima));
-  background-repeat: no-repeat;
-  background-position: 0 100%;
-  background-size: 0% 2px;
-  transition: background-size 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.titulo-articulo:hover,
-.titulo-articulo:focus-visible {
-  background-size: 100% 2px;
-}
-
-/*
- * Cuerpo de un artículo del blog.
- *
- * Las etiquetas las genera MDX, así que no hay dónde colgarles una clase: se
- * estilan por descendencia desde `.articulo`. Es la única parte del sitio donde
- * se hace así, y por eso está aquí junta y no repartida.
- *
- * Los enlaces van en VERDE con subrayado lima. Lima como color de texto sobre
- * hueso da 1,5:1 y sería ilegible; como subrayado es una forma, no un carácter
- * que descifrar.
- */
-.articulo {
+.articulo-legal {
   font-size: 1.125rem;
   line-height: 1.75;
 }
 
-.articulo > * + * {
+.articulo-legal > * + * {
   margin-top: 1.5rem;
 }
 
-.articulo h2 {
+.articulo-legal h2 {
   margin-top: 3.5rem;
   font-size: clamp(1.6rem, 3vw, 2.1rem);
   font-weight: 800;
@@ -440,7 +412,7 @@
   scroll-margin-top: 6rem;
 }
 
-.articulo h3 {
+.articulo-legal h3 {
   margin-top: 2.75rem;
   font-size: clamp(1.25rem, 2.2vw, 1.5rem);
   font-weight: 600;
@@ -449,17 +421,17 @@
   scroll-margin-top: 6rem;
 }
 
-.articulo h2 a,
-.articulo h3 a {
+.articulo-legal h2 a,
+.articulo-legal h3 a {
   color: inherit;
   text-decoration: none;
 }
 
-.articulo p {
+.articulo-legal p {
   opacity: 0.85;
 }
 
-.articulo a {
+.articulo-legal a {
   color: var(--verde);
   text-decoration: underline;
   text-decoration-color: var(--lima);
@@ -467,116 +439,30 @@
   text-underline-offset: 3px;
 }
 
-.articulo strong {
+.articulo-legal strong {
   font-weight: 600;
   opacity: 1;
 }
 
-.articulo ul,
-.articulo ol {
+.articulo-legal ul,
+.articulo-legal ol {
   padding-left: 1.4rem;
   opacity: 0.85;
 }
 
-.articulo ul { list-style: disc; }
-.articulo ol { list-style: decimal; }
-.articulo li + li { margin-top: 0.6rem; }
-.articulo li::marker { color: var(--verde); }
+.articulo-legal ul { list-style: disc; }
+.articulo-legal ol { list-style: decimal; }
+.articulo-legal li + li { margin-top: 0.6rem; }
+.articulo-legal li::marker { color: var(--verde); }
 
-.articulo blockquote {
-  margin-left: 0;
-  padding-left: 1.6rem;
-  border-left: 3px solid var(--lima);
-  font-family: var(--font-instrument), Georgia, serif;
-  font-style: italic;
-  font-size: clamp(1.3rem, 2.4vw, 1.7rem);
-  line-height: 1.4;
-  color: var(--verde);
-}
-
-.articulo code {
-  font-family: var(--font-plex), ui-monospace, monospace;
-  font-size: 0.9em;
-  background: var(--niebla);
-  padding: 0.15em 0.4em;
-  border-radius: 4px;
-}
-
-.articulo pre {
-  background: var(--tinta);
-  color: var(--hueso);
-  padding: 1.25rem 1.4rem;
-  border-radius: 12px;
-  overflow-x: auto;
-}
-
-/* Una ruta o comando en línea («~/.claude/skills/x/SKILL.md») no tiene
-   espacios donde partir y a 390 px sacaba la página de la pantalla. */
-.articulo :not(pre) > code {
-  overflow-wrap: anywhere;
-}
-
-.articulo pre code {
-  background: none;
-  padding: 0;
-  font-size: 0.875rem;
-}
-
-/* Botón «Copiar» sobre cada bloque. El bloque reserva arriba su alto para
-   que el botón nunca tape la primera línea. */
-.articulo .bloque-codigo {
-  position: relative;
-}
-
-.articulo .bloque-codigo pre {
-  padding-top: 3.1rem;
-}
-
-.articulo .bloque-codigo-boton {
-  position: absolute;
-  top: 0.6rem;
-  right: 0.6rem;
-  min-height: 2.25rem;
-  padding: 0 0.9rem;
-  border: 1px solid var(--lima);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--lima);
-  font-family: var(--font-plex), ui-monospace, monospace;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-
-.articulo .bloque-codigo-boton:hover {
-  background: var(--lima);
-  color: var(--tinta);
-}
-
-/* Los prompts son prosa para copiar, no código: se parten en líneas en vez de
-   obligar a deslizar de lado en el celular. */
-.articulo pre:has(> code.language-prompt) {
-  font-family: inherit;
-}
-
-.articulo pre code.language-prompt {
-  font-family: inherit;
-  white-space: pre-wrap;
-  font-size: 0.95rem;
-  line-height: 1.6;
-}
-
-.articulo img {
-  border-radius: 12px;
-}
-
-.articulo table {
+.articulo-legal table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.95rem;
 }
 
-.articulo th,
-.articulo td {
+.articulo-legal th,
+.articulo-legal td {
   border-bottom: 1px solid var(--linea-tinta);
   padding: 0.7rem 0.5rem;
   text-align: left;
@@ -587,14 +473,13 @@
   hyphens: auto;
 }
 
-/* Textos legales: la última columna de sus tablas es el país, y un país
-   partido en dos renglones se lee mal. */
+/* La última columna es el país: partido en dos renglones se lee mal. */
 .articulo-legal th:last-child,
 .articulo-legal td:last-child {
   white-space: nowrap;
 }
 
-.articulo th {
+.articulo-legal th {
   font-weight: 600;
 }
 

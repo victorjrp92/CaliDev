@@ -9,7 +9,7 @@ type Frecuencia = MetadataRoute.Sitemap[number]['changeFrequency'];
  * Las páginas fijas que anunciamos, en los tres idiomas.
  *
  * Falta `/services` a propósito: devuelve un 307 hacia `/{idioma}#servicios`
- * —el redirect es deliberado, ver `src/app/[locale]/services/page.tsx`, y ahí
+ * —el redirect es deliberado, ver `src/app/[locale]/(senal)/services/page.tsx`, y ahí
  * se queda— y aquí estaba listada a prioridad 0.8. Un sitemap es la lista de lo
  * que queremos que se indexe, y una URL que redirige no se indexa jamás: solo
  * gasta presupuesto de rastreo y deja por escrito que no sabemos qué tenemos

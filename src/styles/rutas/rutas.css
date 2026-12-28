@@ -1,0 +1,39 @@
+/* La ruta dibujada: lo que pasa hoy y lo que cambia. */
+.rutas-pagina {
+  .trazado{position:relative}
+  .vias{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;max-width:none}
+  .rutas,.servicios{position:relative;padding-left:var(--sangria)}
+  .rutas{padding-top:clamp(64px,7vw,104px)}
+  .rutas-cabeza{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 40px;margin-bottom:26px}
+  .rutas-cabeza p{max-width:22em;color:var(--tinta-2)}
+  .dolores{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .dolor{min-height:68px;padding:12px 18px;text-align:left;line-height:1.25;text-wrap:balance;border-radius:var(--r);background:var(--niebla);font-weight:600;transition:background-color .2s,color .2s}
+  .dolor:hover{background:#DCE6FA}
+  .dolor[aria-pressed=true]{background:var(--tinta);color:#fff}
+  .mapa{position:relative;margin-top:14px;background:var(--niebla);border-radius:14px;padding:36px 40px 40px;display:grid;grid-template-columns:4fr 9fr;gap:0 48px}
+  .mapa-trazo{position:absolute;inset:0;width:100%;height:100%}
+  .mapa-hoy,.mapa-luego{position:relative}
+  .nudo{height:206px}
+  .mapa h3{margin-bottom:8px}
+  .mapa p{max-width:34em}
+  .mapa-hoy p{color:var(--tinta-2)}
+  .mapa .boton{margin-top:20px}
+  .mapa .mapa-nota{margin-top:10px;font-size:1rem;color:var(--tinta-2)}
+  .paradas{height:206px;display:grid;grid-template-columns:repeat(4,1fr);align-items:start;padding-top:104px}
+  .paradas li{display:flex;flex-direction:column;gap:12px;padding-right:14px}
+  .paradas i{width:30px;height:30px;border-radius:50%;background:#fff;border:6px solid var(--tinta)}
+  .paradas b{font-weight:650;line-height:1.25}
+  @media (max-width:900px){
+    .rutas{padding-top:60px}
+    .dolores{grid-template-columns:minmax(0,1fr);gap:8px}
+    .dolor{min-height:50px;padding:8px 16px}
+    .mapa{grid-template-columns:minmax(0,1fr);padding:20px 20px 26px;margin-inline:-20px;border-radius:0}
+    .nudo{height:138px}
+    .mapa-hoy,.mapa-luego{padding-left:50px}
+    .mapa-hoy h3{padding-top:12px}
+    .paradas{height:auto;padding:26px 0 24px;margin-left:-50px;grid-template-columns:1fr;gap:18px}
+    .paradas li{flex-direction:row;align-items:center;gap:22px}
+    .paradas i{width:28px;height:28px;flex:none}
+    .mapa .boton{width:100%;white-space:normal;text-align:center;padding:8px 14px;line-height:1.25}
+  }
+}

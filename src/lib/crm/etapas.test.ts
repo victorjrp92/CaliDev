@@ -12,8 +12,12 @@ test("una oportunidad abierta exige próximo paso con fecha", () => {
 });
 
 test("perdida exige motivo; ganado y pausa no exigen próximo paso", () => {
-  assert.equal(problemaDeCambio({ a: "perdido" })?.campo, "motivo_perdida");
-  assert.equal(problemaDeCambio({ a: "perdido", motivoPerdida: "precio" }), null);
+  assert.equal(problemaDeCambio({ a: "perdido" })?.campo, "motivo_perdida_clave");
+  assert.equal(problemaDeCambio({ a: "perdido", motivoPerdida: "precio" })?.campo, "motivo_perdida_clave", "el texto solo no basta: va la lista");
+  assert.equal(problemaDeCambio({ a: "perdido", motivoPerdidaClave: "caro" })?.campo, "motivo_perdida_clave", "fuera de la lista");
+  assert.equal(problemaDeCambio({ a: "perdido", motivoPerdidaClave: "precio" }), null);
+  assert.equal(problemaDeCambio({ a: "perdido", motivoPerdidaClave: "otro" })?.campo, "motivo_perdida", "«otro» pide cuál");
+  assert.equal(problemaDeCambio({ a: "perdido", motivoPerdidaClave: "otro", motivoPerdida: "Cerró el negocio" }), null);
   assert.equal(problemaDeCambio({ a: "ganado" }), null);
   assert.equal(problemaDeCambio({ a: "pausa" }), null);
   assert.equal(problemaDeCambio({ a: "cerrado" as never })?.campo, "etapa");

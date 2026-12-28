@@ -12,6 +12,11 @@ export const AGENTES = {
   preparacion: "Agente de preparación",
   resumen: "Agente de resumen",
   cobros: "Agente de cobros",
+  // Ola 4 (8-dic-2026): los flujos que Victor aprueba.
+  seguimiento: "Agente de seguimiento",
+  adopcion: "Agente de adopción",
+  novedades: "Agente de novedades",
+  blog: "Agente del blog",
 } as const;
 export type ClaveAgente = keyof typeof AGENTES;
 

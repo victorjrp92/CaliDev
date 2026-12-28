@@ -1,0 +1,88 @@
+/* Blog: la lista, el artículo y los relacionados. */
+.rutas-pagina {
+  /* Fuera del inicio no corre `barra.baja` al bajar: la raya va siempre. */
+  .barra::after{opacity:1}
+  .dato{color:var(--tinta-2);font-size:1rem;font-weight:550}
+  .dato::first-letter{text-transform:uppercase}
+
+  .blog-cabeza{background:var(--niebla);padding-block:clamp(52px,6.5vw,96px)}
+  .blog-cabeza h1{font-size:clamp(2.6rem,6vw,5.2rem);letter-spacing:-.04em;line-height:.99}
+  .blog-cabeza h1+p{margin-top:20px;font-size:clamp(1.15rem,1.7vw,1.35rem);line-height:1.5;color:var(--tinta-2);max-width:40em}
+  .articulo-cabeza h1{margin-top:18px;max-width:18em;font-size:clamp(2.1rem,4.4vw,3.9rem);line-height:1.03}
+  .articulo-cabeza p:last-child{margin-top:26px}
+
+  .blog-lista{padding-block:clamp(48px,5.5vw,84px) clamp(64px,7.5vw,112px)}
+  .blog-vacio p{margin-top:16px;max-width:36em;color:var(--tinta-2);font-size:1.1875rem}
+  .filtros{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:clamp(36px,4vw,56px)}
+  .filtros button{min-height:44px;padding:0 18px;border-radius:var(--r);background:var(--niebla);font-weight:600;transition:background-color .2s}
+  .filtros button:hover{background:var(--linde)}
+  .filtros button[aria-pressed=true]{background:var(--tinta);color:#fff}
+  .filtros button::first-letter,.blog-linea .dato::first-letter{text-transform:uppercase}
+
+  .blog-linea{--punto:34px;--hueco:clamp(48px,5vw,76px)}
+  .blog-linea li{position:relative;padding-left:var(--sangria)}
+  .blog-linea li+li{margin-top:var(--hueco)}
+  .blog-linea li::before,.blog-linea li::after{content:"";position:absolute}
+  .blog-linea li::before{left:10px;top:14px;width:14px;height:calc(100% + var(--hueco));background:var(--cobalto)}
+  .blog-linea li:last-child::before{display:none}
+  .blog-linea li::after{left:0;top:-3px;width:var(--punto);height:var(--punto);border-radius:50%;background:#fff;border:7px solid var(--tinta)}
+  .blog-linea h2{margin-top:12px;max-width:22em;font-size:clamp(1.5rem,2.4vw,2.1rem);line-height:1.12;letter-spacing:-.028em}
+  .blog-linea li:first-child h2{max-width:15em;font-size:clamp(2rem,4.2vw,3.6rem);line-height:1.03;letter-spacing:-.036em}
+  .blog-linea h2+p{margin-top:14px;max-width:42em;color:var(--tinta-2)}
+
+  /* El subrayado crece al acercarse. */
+  .blog-linea h2 a,.fichas h3 a{text-decoration:none;background:linear-gradient(var(--amarillo),var(--amarillo)) no-repeat 0 100%/0 3px;transition:background-size .35s var(--sale)}
+  .blog-linea h2 a:hover,.blog-linea h2 a:focus-visible,.fichas h3 a:hover,.fichas h3 a:focus-visible{background-size:100% 3px}
+
+  .blog-mas{background:var(--niebla);padding-block:clamp(56px,6vw,92px)}
+  .blog-mas h2{font-size:clamp(1.7rem,2.8vw,2.5rem)}
+  .blog-mas h2+p{margin-top:12px;color:var(--tinta-2)}
+  .fichas{display:grid;grid-template-columns:repeat(3,1fr);gap:40px 48px;margin-top:clamp(32px,3.5vw,52px)}
+  .fichas h3{margin-top:10px}
+  .fichas h3+p{margin-top:10px;color:var(--tinta-2)}
+
+  /* MDX genera las etiquetas del artículo: se estilan por descendencia. */
+  .articulo-caja{padding-block:clamp(44px,5vw,76px) clamp(56px,6.5vw,96px)}
+  .articulo,.compartir{max-width:43rem;margin-inline:auto}
+  .articulo{font-size:1.125rem;line-height:1.72}
+  .articulo>*+*{margin-top:1.5rem}
+  .articulo h2{margin-top:3.5rem;font-size:clamp(1.65rem,2.8vw,2.2rem);line-height:1.12}
+  .articulo h3{margin-top:2.6rem;font-size:clamp(1.25rem,2vw,1.45rem)}
+  .articulo h2 a,.articulo h3 a{color:inherit;text-decoration:none}
+  .articulo>:first-child{margin-top:0}
+  .articulo a{color:var(--cobalto);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.2em;text-decoration-color:var(--amarillo)}
+  .articulo a:hover{text-decoration-color:currentColor}
+  .articulo strong{font-weight:650}
+  .articulo ul,.articulo ol{padding-left:1.4rem}
+  .articulo ul{list-style:disc}
+  .articulo ol{list-style:decimal}
+  .articulo li+li{margin-top:.6rem}
+  .articulo li::marker{color:var(--cobalto);font-weight:650}
+  .articulo blockquote{padding-left:1.6rem;border-left:7px solid var(--mandarina);font:600 clamp(1.25rem,2.1vw,1.5rem)/1.38 var(--titulo);letter-spacing:-.015em}
+  .articulo hr{border:0;height:1px;background:var(--linde);margin-block:3rem}
+  .articulo img{border-radius:12px}
+  .articulo svg text{font-family:var(--texto)}
+  .articulo code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:var(--niebla);padding:.15em .4em;border-radius:4px}
+  /* Una ruta en línea no tiene espacios donde partir y a 390 px se salía. */
+  .articulo :not(pre)>code{overflow-wrap:anywhere}
+  .articulo pre{margin:0;padding:3.4rem 1.4rem 1.3rem;overflow-x:auto;border-radius:12px;background:var(--tinta);color:#E8EDFB}
+  .articulo pre code{background:none;padding:0;font-size:.9rem;line-height:1.6}
+  /* Los prompts son prosa para copiar: se parten en vez de deslizar de lado. */
+  .articulo pre code.language-prompt{font-family:inherit;white-space:pre-wrap;font-size:1rem}
+  .bloque-codigo{position:relative}
+  .bloque-codigo-boton{position:absolute;top:8px;right:8px;min-height:40px;padding:0 14px;border-radius:var(--r);background:#2B3768;color:#fff;font-size:.95rem;font-weight:600;transition:background-color .2s}
+  .bloque-codigo-boton:hover{background:var(--cobalto)}
+  .articulo table{width:100%;border-collapse:collapse;font-size:1rem;line-height:1.5}
+  /* `hyphens` y no `overflow-wrap:anywhere`: ese encoge una columna hasta partir «USA» letra por letra. */
+  .articulo th,.articulo td{padding:.75rem .6rem;border-bottom:1px solid var(--linde);text-align:left;vertical-align:top;hyphens:auto}
+  .articulo th{font-weight:650;border-bottom:3px solid var(--tinta)}
+  .compartir{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;min-height:44px;margin-top:3.5rem;padding-top:1.4rem;border-top:1px solid var(--linde)}
+
+  @media (max-width:900px){
+    .blog-linea{--punto:26px}
+    .blog-linea li{padding-left:44px}
+    .blog-linea li::before{left:8px;width:10px}
+    .blog-linea li::after{top:0;border-width:5px}
+    .fichas{grid-template-columns:minmax(0,1fr);gap:32px}
+  }
+}

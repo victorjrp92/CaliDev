@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 
 /** Fila de filtros: una pastilla por opción; la activa lleva aria-current. Se desplaza de lado en el teléfono. */
 export function ChipsFiltro({ etiqueta, opciones }: { etiqueta: string; opciones: { href: string; etiqueta: string; activo: boolean }[] }) {

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { cuando, fecha, paraInputFecha } from "@/lib/crm/formato";
 import { nombreDelMes } from "@/lib/crm/metas-reglas";
 import type { EtapaProceso } from "@/lib/crm/procesos";

@@ -73,7 +73,7 @@ export function AgendarNueva({ ocupados }: { ocupados: string[] }) {
               tipo === t ? "border-[var(--verde)] bg-[var(--verde)] text-[var(--hueso)]" : "border-[#D8DCD4] bg-white"
             }`}
           >
-            {t === "primera" ? "1.ª videollamada · 1 hora" : "2.ª cita: propuesta · 30 min"}
+            {t === "primera" ? "1.ª videollamada · 30 min" : "2.ª cita: propuesta · 30 min"}
           </button>
         ))}
       </div>

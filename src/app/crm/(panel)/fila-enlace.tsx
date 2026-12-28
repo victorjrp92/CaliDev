@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { Icono } from "./icono";
 
 /** Fila que lleva a otra pantalla: título, una línea de contexto y el chevron. */

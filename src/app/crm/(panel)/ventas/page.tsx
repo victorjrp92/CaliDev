@@ -3,13 +3,14 @@ import { type Etapa, ETAPAS_ABIERTAS, ETAPAS_CERRADAS, NOMBRE_ETAPA } from "@/li
 import { paraInputFecha } from "@/lib/crm/formato";
 import { listarOportunidades } from "@/lib/crm/oportunidades";
 import { actorDePagina, tiene } from "@/lib/crm/pagina";
-import { buscarPersonas } from "@/lib/crm/personas";
+import { buscarPersonas, lineaDeTiempo, personaPorId } from "@/lib/crm/personas";
 import { type Columna, frias, tableroClientes, tableroVenta } from "@/lib/crm/tablero";
 import { BarraSeccion } from "../barra-seccion";
 import { Cuerpo } from "../cuerpo";
 import { Seccion } from "../seccion";
 import { SinPermiso } from "../sin-permiso";
 import { Vacio } from "../vacio";
+import type { DatosLead } from "./ficha-lead";
 import { FilaOportunidad } from "./fila-oportunidad";
 import { NuevaOportunidad } from "./nueva-oportunidad";
 import { PanelCaso } from "./panel-caso";
@@ -62,6 +63,14 @@ export default async function Ventas({ searchParams }: Props) {
   const tarjetaAbierta = caso && tablero ? tablero.flatMap((c) => c.tarjetas).find((x) => x.id === caso) ?? null : null;
   const oportunidadAbierta = tarjetaAbierta && vista === "venta" ? abiertas.find((o) => o.id === caso) ?? null : null;
 
+  // La ficha del lead (contacto e historial de la persona) solo para quien puede leer contactos.
+  const personaLead = oportunidadAbierta?.persona_id && tiene(a, "contactos:leer") ? await personaPorId(oportunidadAbierta.persona_id) : null;
+  const hitosLead = personaLead ? await lineaDeTiempo(personaLead.id, 8) : [];
+  const lead: DatosLead | null = oportunidadAbierta && personaLead ? {
+    id: oportunidadAbierta.id, correo: personaLead.correo, whatsapp: personaLead.whatsapp, bajaComercial: !!personaLead.baja_comercial_at,
+    proximoPaso: oportunidadAbierta.proximo_paso, proximoPasoAt: oportunidadAbierta.proximo_paso_at, hitos: hitosLead,
+  } : null;
+
   const personaInicial = Number(sp.persona) || null;
   const nueva = sp.nueva === "1" || !!personaInicial;
   const personas = escribir && nueva && tiene(a, "contactos:leer") ? await buscarPersonas(null, 200) : [];
@@ -85,7 +94,7 @@ export default async function Ventas({ searchParams }: Props) {
         ]}
         accion={escribir && vista !== "clientes" ? { href: enlace(vista, { frio, nueva: true }), etiqueta: "Nueva oportunidad" } : undefined}
       />
-      <Cuerpo>
+      <Cuerpo ancho={!!tablero}>
         {escribir && nueva && (
           <NuevaOportunidad personas={personas.map((p) => ({ id: p.id, nombre: p.nombre, empresa: p.empresa }))} personaInicial={personaInicial}
             fechaInicial={paraInputFecha(new Date(ahora.getTime() + 2 * 864e5))} precio={tiene(a, "precio:fijar")} abierta />
@@ -122,7 +131,7 @@ export default async function Ventas({ searchParams }: Props) {
       </Cuerpo>
 
       {tarjetaAbierta && (
-        <PanelCaso t={tarjetaAbierta} cerrar={enlace(vista, { frio })}
+        <PanelCaso t={tarjetaAbierta} cerrar={enlace(vista, { frio })} lead={lead}
           mover={escribir && oportunidadAbierta ? { etapa: oportunidadAbierta.etapa as Etapa, paso: oportunidadAbierta.proximo_paso, fecha: paraInputFecha(oportunidadAbierta.proximo_paso_at), puedeGanar: tiene(a, "oportunidad:ganar") } : null} />
       )}
     </>

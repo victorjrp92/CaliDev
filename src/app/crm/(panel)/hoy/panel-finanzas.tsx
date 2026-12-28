@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { cuando, plata } from "@/lib/crm/formato";
 import type { FinanzasHoy } from "@/lib/crm/hoy";
 import { META } from "@/lib/crm/hoy";

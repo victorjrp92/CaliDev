@@ -30,13 +30,25 @@ const JSON_TAL_CUAL = (oid: number) => ({
   parse: (x: string) => JSON.parse(x),
 });
 
+/**
+ * Pooler en modo SESIÓN (5432), no transacción (6543). El driver `postgres`
+ * manda cada consulta con parámetros en dos tiempos (Parse+Describe+Flush, y
+ * después Bind+Execute+Sync); en modo transacción el pooler a veces no
+ * devuelve la respuesta del primer tiempo y la consulta queda colgada con la
+ * transacción abierta, bloqueando a las demás (16-dic-2026, el CRM caído la
+ * tarde entera). En modo sesión la conexión va directa y eso no pasa. El modo
+ * sesión admite pocas conexiones a la vez (el «pool size» del pooler): por
+ * eso 1 por instancia y se suelta a los 5 s sin uso.
+ */
+const urlSesion = (url: string) => url.replace(/\.pooler\.supabase\.com:6543\//, ".pooler.supabase.com:5432/");
+
 let cliente: ReturnType<typeof postgres> | null = null;
 function supabase() {
-  cliente ??= postgres(process.env.SUPABASE_DB_URL!, {
+  cliente ??= postgres(urlSesion(process.env.SUPABASE_DB_URL!), {
     prepare: false,
     // Las pruebas contra PGlite local usan 1: su socket se desincroniza con conexiones en paralelo.
-    max: Number(process.env.DB_MAX_CONEXIONES) || 3,
-    idle_timeout: 20,
+    max: Number(process.env.DB_MAX_CONEXIONES) || 1,
+    idle_timeout: 5,
     connect_timeout: 15,
     onnotice: () => {}, // los CREATE … IF NOT EXISTS avisan en cada arranque
     types: { json: JSON_TAL_CUAL(114), jsonb: JSON_TAL_CUAL(3802) },
@@ -44,11 +56,37 @@ function supabase() {
   return cliente;
 }
 
+/**
+ * Tope por consulta. El 16-dic-2026 la base se atascó y cada página esperó
+ * hasta que Vercel la mató a los 300 s, con sus conexiones ocupadas todo ese
+ * rato y atascando a las demás. Pasado el tope la consulta se cancela en la
+ * base y la página falla en segundos.
+ */
+const TOPE_MS = Number(process.env.DB_TOPE_MS) || 20_000;
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- mismo tipo de fila que daba el driver de Neon
 export async function sql<T = Record<string, any>>(textos: TemplateStringsArray, ...valores: unknown[]): Promise<Resultado<T>> {
   if (!process.env.SUPABASE_DB_URL) return sqlNeon(textos, ...(valores as Parameters<typeof sqlNeon>[1][])) as unknown as Promise<Resultado<T>>;
-  const filas = await supabase()(textos, ...(valores.map((v) => (v === undefined ? null : v)) as never[]));
-  return { rows: filas as unknown as T[], rowCount: filas.count };
+  const consulta = supabase()(textos, ...(valores.map((v) => (v === undefined ? null : v)) as never[]));
+  let reloj: ReturnType<typeof setTimeout> | undefined;
+  const tope = new Promise<never>((_, rechazar) => {
+    reloj = setTimeout(() => {
+      consulta.cancel();
+      // Una conexión que se quedó a medio mensaje con el pooler no se recupera
+      // cancelando: las siguientes consultas esperan detrás de ella. Se tira el
+      // cliente entero y la próxima consulta abre conexiones nuevas.
+      const viejo = cliente;
+      cliente = null;
+      viejo?.end({ timeout: 0 }).catch(() => {});
+      rechazar(new Error(`La base no respondió en ${TOPE_MS / 1000} s; se canceló la consulta.`));
+    }, TOPE_MS);
+  });
+  try {
+    const filas = await Promise.race([consulta, tope]);
+    return { rows: filas as unknown as T[], rowCount: filas.count };
+  } finally {
+    clearTimeout(reloj);
+  }
 }
 
 export async function initDatabase() {

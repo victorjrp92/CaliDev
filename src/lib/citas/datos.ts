@@ -23,7 +23,7 @@ import type { TipoCita } from "@/lib/citas/horarios";
  * `recordatorio_at` es cuándo salió el recordatorio a quien no eligió hora
  * (uno solo por invitación; ver api/citas/recordatorios).
  *
- * `tipo` es «primera» (videollamada de diagnóstico, 1 hora) o «segunda» (la
+ * `tipo` es «primera» (videollamada de diagnóstico, 30 minutos) o «segunda» (la
  * presentación de la propuesta, 30 minutos) o «sesion» (con un cliente, ver
  * lib/citas/sesion.ts); vacío = primera. `mensaje` es una nota de Víctor que
  * encabeza la invitación (por ejemplo, por qué cambia una hora ya acordada); en

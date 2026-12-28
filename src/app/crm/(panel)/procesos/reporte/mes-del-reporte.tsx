@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { cantidad, NOMBRE_ESTADO, PROCESOS_META } from "@/lib/crm/metas-reglas";
 import type { MesReporte } from "@/lib/crm/metas-reporte";
 import { nombreMes } from "../../finanzas/fechas";

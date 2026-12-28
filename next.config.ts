@@ -17,6 +17,11 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // El agente del blog (cron /api/crm/agentes) lee content/blog/*.mdx con fs: el
+  // rastreo no lo ve solo, hay que meter la carpeta en la función.
+  outputFileTracingIncludes: {
+    '/api/crm/agentes': ['./content/blog/**/*'],
+  },
   // El panel viejo de leads vive ahora en el CRM. Solo la página: las rutas
   // hijas (/servinomic/leads/agendar, /contratos…) siguen sirviendo al CRM.
   async redirects() {

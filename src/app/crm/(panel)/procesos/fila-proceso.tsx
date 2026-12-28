@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import type { FilaMapa } from "@/lib/crm/mapa";
 import { procesoDe } from "@/lib/crm/procesos";
 import { Icono } from "../icono";

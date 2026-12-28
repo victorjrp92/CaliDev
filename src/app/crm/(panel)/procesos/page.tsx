@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { type Conteo, mapaProcesos } from "@/lib/crm/mapa";
 import { actorDePagina, tiene } from "@/lib/crm/pagina";
 import { BarraSeccion } from "../barra-seccion";

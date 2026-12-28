@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import type { Conteo } from "@/lib/crm/mapa";
 import { type Avance, DIAS_QUIETA, DIAS_TERMINADO } from "@/lib/crm/procesos";
 

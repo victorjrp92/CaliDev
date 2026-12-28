@@ -45,7 +45,7 @@ function datosEvento(cita: Cita) {
   const h = horarioDeCita(cita)!;
   const segunda = tipoDe(cita) === "segunda";
   return {
-    summary: `CaliDev · ${cita.nombre} · ${esSesion(cita) ? `${NOMBRE_PROGRAMA} · ${rotuloSesion(cita)} (1 h)` : segunda ? "Cierre (30 min)" : "Diagnóstico (1 h)"}`,
+    summary: `CaliDev · ${cita.nombre} · ${esSesion(cita) ? `${NOMBRE_PROGRAMA} · ${rotuloSesion(cita)} (1 h)` : segunda ? "Cierre (30 min)" : "Diagnóstico (30 min)"}`,
     description: `${describir(h)}\nCorreo: ${cita.correo}\nMeet: ${ENLACE_VIDEOLLAMADA}\nFicha: https://calidev.dev/servinomic/leads`,
     location: ENLACE_VIDEOLLAMADA,
     inicio: local(h.inicio),

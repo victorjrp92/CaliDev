@@ -1,0 +1,32 @@
+/* Herramientas, última invitación y pie. */
+.rutas-pagina {
+  .herramientas{display:grid;grid-template-columns:4fr 8fr;gap:24px 56px;align-items:center;padding-block:clamp(36px,4vw,52px);border-top:1px solid var(--linde)}
+  .herramientas h2{font-size:clamp(1.5rem,2vw,1.85rem);line-height:1.12;letter-spacing:-.025em}
+  .herramientas p{margin-top:8px;color:var(--tinta-2)}
+  .herramientas ul{display:flex;flex-wrap:wrap;gap:16px 32px}
+  .herramientas li{display:flex;align-items:center;gap:10px;font-weight:600}
+  .herramientas li img{width:28px;height:28px;object-fit:contain}
+  .cierre{position:relative;background:var(--niebla);overflow:clip}
+  .cierre svg{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+  .cierre-in{position:relative;padding-block:clamp(76px,8vw,124px) clamp(210px,20vw,290px)}
+  .cierre h2{font-size:clamp(2.6rem,6.4vw,5.8rem);letter-spacing:-.04em;line-height:.97;max-width:10em}
+  .cierre p{font-size:1.2rem;margin:20px 0 26px;max-width:32em}
+  .pie{position:relative;background:var(--tinta);color:#C6D0EE;padding-block:44px 48px}
+  .pie-in{display:grid;grid-template-columns:1fr auto;gap:28px 48px;align-items:start}
+  .pie-marca{display:flex;align-items:center;gap:20px;max-width:30em}
+  .pie-marca img{width:72px;height:auto;flex:none}
+  .pie nav{display:flex;flex-wrap:wrap;gap:4px 24px}
+  .pie a{text-decoration:none;padding-block:10px;display:inline-block}
+  .pie a:hover{color:#fff;text-decoration:underline;text-underline-offset:.3em}
+  .pie-blog{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:0 28px}
+  .pie-blog p{color:#fff;font-weight:600}
+  .pie-contacto{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 32px;border-top:1px solid #333D6B;padding-top:18px}
+  .idiomas{display:flex;gap:20px;align-items:center}
+  .idiomas b{color:#fff;font-weight:600}
+  @media (max-width:900px){
+    .herramientas,.pie-in{grid-template-columns:minmax(0,1fr)}
+    .cierre-in{padding-block:60px 180px}
+    .pie{padding-bottom:104px}
+    .cierre .boton{width:100%}
+  }
+}

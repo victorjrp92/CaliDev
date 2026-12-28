@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/app/crm/(panel)/enlace";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { LogoCrm } from "../logo-crm";
@@ -19,7 +19,7 @@ function iniciales(nombre: string) {
  * enlace hasta que la sección exista. En el teléfono el menú se vuelve una
  * fila que se desplaza de lado.
  */
-export function MenuLateral({ nombre, rol, pendientes, agentes }: { nombre: string; rol: string; pendientes: number; agentes: boolean }) {
+export function MenuLateral({ nombre, rol, pendientes, agentes, flujos, finanzas, propias }: { nombre: string; rol: string; pendientes: number; agentes: boolean; flujos: boolean; finanzas: boolean; propias: boolean }) {
   const ruta = usePathname();
   const nav = useRef<HTMLElement>(null);
   // En el teléfono el menú es una fila que se desplaza: la sección activa tiene que quedar a la vista.
@@ -44,8 +44,9 @@ export function MenuLateral({ nombre, rol, pendientes, agentes }: { nombre: stri
         { href: "/crm/ventas", texto: "Ventas", icono: "barras" },
         { href: "/crm/contactos", texto: "Contactos", icono: "personas" },
         { href: "/crm/contratos", texto: "Contratos", icono: "documento" },
-        { href: "/crm/finanzas", texto: "Finanzas", icono: "billete" },
-        { href: "/crm/productos", texto: "Productos", icono: "caja" },
+        ...(finanzas ? [{ href: "/crm/finanzas", texto: "Finanzas", icono: "billete" } as Item] : []),
+        ...(propias ? [{ href: "/crm/comisiones", texto: finanzas ? "Comisiones" : "Mis ventas", icono: "billete" } as Item] : []),
+        ...(finanzas ? [{ href: "/crm/productos", texto: "Productos", icono: "caja" } as Item] : []),
       ],
     },
     {
@@ -53,7 +54,11 @@ export function MenuLateral({ nombre, rol, pendientes, agentes }: { nombre: stri
       items: [{ href: "/crm/clientes", texto: "Clientes", icono: "maletin" }],
     },
   ];
-  if (agentes) grupos.push({ titulo: "Equipo", items: [{ href: "/crm/agentes", texto: "Agentes", icono: "robot" }] });
+  const equipo: Item[] = [
+    ...(agentes ? [{ href: "/crm/agentes", texto: "Agentes", icono: "robot" } as Item] : []),
+    ...(flujos ? [{ href: "/crm/flujos", texto: "Flujos", icono: "robot" } as Item] : []),
+  ];
+  if (equipo.length) grupos.push({ titulo: "Equipo", items: equipo });
 
   return (
     <aside className="lateral">
