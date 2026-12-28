@@ -112,7 +112,7 @@ test("envío por flujo: sin aprobar no sale; tope semanal sumando humanos; no re
 
   // Sale, con variables, como servicio (sin enlace de baja comercial) y marcado con el flujo.
   const p = await persona(dueno);
-  const r1 = await enviarPorFlujo(agente, fl, { personaId: p.id, clave: `c1`, serie: "p1", variables: { producto: "ServiNomic" } }, cupo());
+  const r1 = await enviarPorFlujo(agente, fl, { personaId: p.id, clave: `c1`, serie: "prueba", variables: { producto: "ServiNomic" } }, cupo());
   assert.equal(r1.resultado, "enviado");
   const [c] = correosA(p.correo);
   assert.equal(c.asunto, `Ayuda con ServiNomic ${s}`);
