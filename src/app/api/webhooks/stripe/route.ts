@@ -5,6 +5,11 @@ import { marcarPagadoPorLink } from '@/lib/crm/cobros';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
+/**
+ * Pagos de Stripe. Solo se responde 200 cuando el pago quedó anotado en el
+ * enlace y en el CRM: ante un error se responde 500 y Stripe reintenta. Repetir
+ * el aviso no duplica nada y conserva la fecha en que se pagó de verdad.
+ */
 export async function POST(request: Request) {
   const body = await request.text();
   const sig = request.headers.get('stripe-signature')!;
@@ -20,18 +25,20 @@ export async function POST(request: Request) {
     const session = event.data.object as Stripe.Checkout.Session;
     const paymentId = session.metadata?.paymentId;
     if (paymentId) {
-      const link = await getPaymentLink(paymentId);
-      if (link) {
-        link.status = 'paid';
-        link.stripe_session_id = session.id;
-        link.paid_at = new Date().toISOString();
-        await savePaymentLink(link);
-      }
-      // Si el enlace salió de un cobro del CRM, queda pagado allí con la tasa del día.
+      const pagadoAt = new Date(event.created * 1000);
       try {
-        await marcarPagadoPorLink(paymentId);
+        const link = await getPaymentLink(paymentId);
+        if (link && link.status !== 'paid') {
+          link.status = 'paid';
+          link.stripe_session_id = session.id;
+          link.paid_at = pagadoAt.toISOString();
+          await savePaymentLink(link);
+        }
+        // Si el enlace salió de un cobro del CRM, queda pagado allí con la tasa del día.
+        await marcarPagadoPorLink(paymentId, pagadoAt);
       } catch (e) {
-        console.error('CRM: no se pudo marcar el cobro pagado', paymentId, e);
+        console.error('Stripe: el pago no quedó anotado; se pide reintento', paymentId, e);
+        return NextResponse.json({ error: 'Not recorded, retry' }, { status: 500 });
       }
     }
   }
