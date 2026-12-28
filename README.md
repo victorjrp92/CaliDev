@@ -20,6 +20,17 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Pruebas
+
+```bash
+npm test                    # todas
+npm test -- flujos cobros   # solo los archivos que coincidan
+npm run tipos               # tipos de TypeScript
+npm run lint
+```
+
+Cada archivo de pruebas usa su propia base local, vacía y en memoria: no hace falta configurar nada y nunca toca la base real. GitHub corre lo mismo en cada pull request (`.github/workflows/pruebas.yml`).
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

@@ -4,13 +4,14 @@ import type { Recurso } from "@/lib/social/tipos";
 import { Campo } from "./campo";
 import { RespuestasPublicas } from "./respuestas-publicas";
 
+const Flecha = () => <div className="mx-auto h-5 w-0.5 bg-[#8C9A93]" />;
+
 /**
  * El flujo «recurso» dibujado como diagrama: respuesta pública → privado con botón → (si se exige)
  * ¿te sigue? → entrega. Cada texto se edita en su sitio.
  */
 export function FlujoRecurso({ r, onCambio }: { r: Recurso; onCambio: (r: Recurso) => void }) {
   const set = <K extends keyof Recurso>(k: K, v: Recurso[K]) => onCambio({ ...r, [k]: v });
-  const Flecha = () => <div className="mx-auto h-5 w-0.5 bg-[#8C9A93]" />;
   return (
     <div className="flex flex-col">
       <RespuestasPublicas xs={r.publicas ?? []} onCambio={(xs) => set("publicas", xs)} />

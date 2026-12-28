@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Librería ya compilada, no es código nuestro.
+    "public/pdf.worker.min.mjs",
   ]),
 ]);
 

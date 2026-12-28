@@ -36,7 +36,7 @@ test("cada endpoint declarado tiene su route.ts con ese método", () => {
 test("cada método exportado bajo /api/crm/v1 está en la lista", () => {
   const declarados = new Set(ENDPOINTS.map((e) => `${e.metodo} ${e.ruta}`));
   for (const archivo of rutas(BASE)) {
-    const ruta = "/" + archivo.slice(RAIZ.length + 1, -"/route.ts".length);
+    const ruta = "/" + archivo.slice(RAIZ.length + 1, -"/route.ts".length).replaceAll("\\", "/"); // en Windows las rutas llegan con «\»
     for (const m of metodosDe(archivo)) assert.ok(declarados.has(`${m} ${ruta}`), `${m} ${ruta} existe pero no está en ENDPOINTS`);
   }
 });
