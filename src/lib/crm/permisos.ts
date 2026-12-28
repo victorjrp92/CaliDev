@@ -18,6 +18,8 @@ export const PERMISOS = [
   "agenda:escribir",
   "tareas:leer",
   "tareas:escribir",
+  // Fijar las metas del mes; verlas va con tareas:leer.
+  "metas:escribir",
   "notas:leer",
   "notas:escribir",
   "aprobaciones:leer",
@@ -67,6 +69,7 @@ export const PROHIBIDOS_AGENTE: readonly Permiso[] = [
   "oportunidad:ganar",
   "contrato:enviar",
   "precio:fijar",
+  "metas:escribir",
   "cobros:crear",
   "usuarios:gestionar",
   "claves:gestionar",

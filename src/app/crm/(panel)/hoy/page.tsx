@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { diaLargo } from "@/lib/crm/formato";
 import { hoy } from "@/lib/crm/hoy";
+import { recordarMetasSiToca } from "@/lib/crm/metas";
 import { actorDePagina, tiene } from "@/lib/crm/pagina";
 import { BarraSeccion } from "../barra-seccion";
 import { Cuerpo } from "../cuerpo";
@@ -19,9 +20,12 @@ export default async function Hoy({ searchParams }: Props) {
   const sp = await searchParams;
   const equipo = sp.vista === "equipo";
   const a = await actorDePagina();
+  // Antes de leer el día: así el recordatorio de cada meta sale ya en esta carga.
+  if (tiene(a, "tareas:leer")) await recordarMetasSiToca(a).catch((e) => console.error("[crm] recordar metas:", e));
   const h = await hoy(a, { mias: !equipo });
   const yo = a.usuario.id;
   const tareas = h.tareas && !equipo ? h.tareas.filter((t) => t.asignada_a === null || t.asignada_a === yo) : h.tareas;
+  const quietas = h.tareas_quietas && !equipo ? h.tareas_quietas.filter((t) => t.asignada_a === null || t.asignada_a === yo) : h.tareas_quietas;
   return (
     <>
       <BarraSeccion
@@ -35,7 +39,7 @@ export default async function Hoy({ searchParams }: Props) {
       <Cuerpo>
         <div className="flex flex-wrap items-start gap-5">
           <PanelCitas citas={h.citas} sinHora={h.citas_sin_hora} />
-          <PanelAtencion h={h} yo={yo} tareas={tareas} />
+          <PanelAtencion h={h} yo={yo} tareas={tareas} quietas={quietas} />
         </div>
         {h.ventas && <PanelVentas v={h.ventas} ahora={new Date(h.ahora)} equipo={equipo} puedeEnviar={tiene(a, "mensajes:enviar")} puedeDescartar={tiene(a, "ventas:escribir")} />}
         {h.finanzas && <PanelFinanzas f={h.finanzas} />}

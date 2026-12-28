@@ -17,6 +17,7 @@ import * as cobro from "./comandos/cobro.ts";
 import * as gasto from "./comandos/gasto.ts";
 import * as hoy from "./comandos/hoy.ts";
 import * as login from "./comandos/login.ts";
+import * as meta from "./comandos/meta.ts";
 import * as nota from "./comandos/nota.ts";
 import * as oportunidad from "./comandos/oportunidad.ts";
 import * as persona from "./comandos/persona.ts";
@@ -35,6 +36,7 @@ const COMANDOS: Record<string, Comando> = {
   persona: { ayuda: persona.AYUDA, correr: persona.persona, conSub: true },
   oportunidad: { ayuda: oportunidad.AYUDA, correr: oportunidad.oportunidad, conSub: true },
   tarea: { ayuda: tarea.AYUDA, correr: tarea.tarea, conSub: true },
+  meta: { ayuda: meta.AYUDA, correr: meta.meta, conSub: true },
   nota: { ayuda: nota.AYUDA, correr: nota.nota, conSub: true },
   cita: { ayuda: cita.AYUDA, correr: cita.cita, conSub: true },
   aprobacion: { ayuda: aprobacion.AYUDA, correr: aprobacion.aprobacion, conSub: true },

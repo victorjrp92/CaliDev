@@ -45,6 +45,7 @@ Las pestañas marcadas con ★ no existen hoy en ninguna forma.
 | # | Pestaña | Qué hay dentro | Hoy está en |
 |---|---|---|---|
 | 1 | **Hoy** | Llamadas del día con su brief; tareas vencidas; oportunidades sin próximo paso; aprobaciones pendientes; cobros que vencen; embudo de la semana contra la meta (§8) | — |
+| — | **Procesos** (28-dic-2026) | Mapa de todo lo que hace Calidev por proceso: cuánto hay en cada etapa, qué está en marcha y qué se atrasó; de todo el equipo o solo lo propio. Marketing, Desarrollo y Administración son tableros de `crm_tareas` con sus propias etapas (`src/lib/crm/procesos.ts`); llegar a la última cierra la tarea. Ventas y Clientes se leen de sus tableros, sin duplicar. **Metas**: una o dos por proceso y mes, todas editables; el avance sale del CRM o se escribe a mano, cada una dice el ritmo que falta, propone un plan de tareas y deja recordatorios en Hoy (`metas.ts`, `metas-reglas.ts`). **Reporte**: cumplimiento mes a mes, qué faltó y qué tareas quedaron, en pantalla, PDF y CSV (`metas-reporte.ts`). Hoy avisa además de las tareas con 7 días sin moverse | — |
 | 2 | **Bandeja** ★ | Entrada única: DM de Instagram, formulario de contacto, respuestas de leads y comentarios que piden atención. Cada hilo apunta a su persona | `/social/atender`, `/social/chats`, correo |
 | 3 | **Aprobaciones** ★ | Cola de acciones externas propuestas por agentes, con el texto o monto exacto: aprobar, editar o rechazar. Debajo, el registro de auditoría | — |
 | 4 | **Contactos** | Personas y empresas, con la línea de tiempo de todo lo que pasó con cada una: DM, citas, contratos, pagos y notas. Fusión de duplicados | `/servinomic/leads`, `/social/contactos`, `/admin/leads` |
@@ -74,7 +75,8 @@ Las pestañas marcadas con ★ no existen hoy en ninguna forma.
 | `crm_personas_ref` | persona_id, tabla, ref_id | Une una persona con `leads.id`, `citas.id`, `social_personas.igsid`, `contrato_firmantes.id`, `payment_links.id`, `contactos.id` |
 | `crm_oportunidades` | id, empresa_id, persona_id, producto_id, etapa, valor_arranque, valor_mensual, moneda, responsable_id, proximo_paso, proximo_paso_at, motivo_perdida, origen (campaña o UTM), referido_por | `proximo_paso_at` es NOT NULL mientras la oportunidad esté abierta |
 | `crm_etapas_historial` | oportunidad_id, de, a, usuario_id, at | Las tasas de conversión y la velocidad del embudo salen de esta tabla |
-| `crm_tareas` | id, titulo, area, entidad, entidad_id, asignada_a (humano o agente), vence_at, estado | Los agentes toman tareas como lo haría Karen |
+| `crm_tareas` | id, titulo, detalle, area, etapa (si el área es un proceso con tablero), etapa_at, entidad, entidad_id, asignada_a (humano o agente), vence_at, estado | Los agentes toman tareas como lo haría Karen |
+| `crm_metas` | id, mes (AAAA-MM), proceso, nombre, medida, unidad, objetivo, planeado (el de antes de empezar el mes), actual, responsable_id, recordar_cada, archivada_at | `crm_tareas.meta_id` une cada tarea con una meta; `crm_tareas.recordatorio` marca los avisos, uno abierto por meta como mucho |
 | `crm_notas` | id, entidad, entidad_id, autor_id, tipo (`nota`/`brief`/`resumen_llamada`), cuerpo | El brief de preparación es una nota de tipo `brief` |
 | `crm_aprobaciones` | id, solicitante_id, tipo (`mensaje_ig`, `correo`, `publicacion`, `cobro`, `contrato`…), payload jsonb, vista_previa, estado, decidido_por, decidido_at, resultado | Si se aprueba, el ejecutor corre el payload **exacto** que se vio. Si se edita, se guarda la versión nueva |
 
@@ -166,7 +168,8 @@ Esquema nuevo:
 calidev hoy
 calidev persona buscar "<texto>"          calidev persona ver <id>
 calidev oportunidad crear|mover|ver        calidev oportunidad proximo-paso <id> "<qué>" --fecha 2026-11-25
-calidev tarea listar --mia|--area ventas   calidev tarea tomar|cerrar <id>
+calidev meta listar --mes 2027-01           calidev meta reporte --desde 2027-01 --hasta 2027-03
+calidev tarea listar --mia|--area ventas   calidev tarea tomar|mover|cerrar <id>
 calidev nota agregar <entidad> <id> --tipo brief < brief.md
 calidev cita listar --semana               calidev cita brief <id>
 calidev aprobacion listar|ver|aprobar|rechazar <id>     # aprobar/rechazar: solo humanos

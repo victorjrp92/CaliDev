@@ -258,6 +258,40 @@ async function crear() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`;
   await sql`CREATE INDEX IF NOT EXISTS crm_tareas_abiertas ON crm_tareas (estado, vence_at)`;
+  // Tableros por proceso (28-dic-2026, procesos.ts): la etapa solo la llevan las
+  // tareas de un área con tablero; `etapa_at` es su último cambio (null = no se ha movido).
+  await sql`ALTER TABLE crm_tareas ADD COLUMN IF NOT EXISTS detalle TEXT`;
+  await sql`ALTER TABLE crm_tareas ADD COLUMN IF NOT EXISTS etapa TEXT`;
+  await sql`ALTER TABLE crm_tareas ADD COLUMN IF NOT EXISTS etapa_at TIMESTAMPTZ`;
+  await sql`CREATE INDEX IF NOT EXISTS crm_tareas_proceso ON crm_tareas (area, etapa)`;
+  // Metas del mes (28-dic-2026, metas.ts). `actual`: lo escrito a mano, o la última foto de lo que no se puede recalcular.
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_metas (
+      id SERIAL PRIMARY KEY,
+      mes TEXT NOT NULL CHECK (mes ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+      proceso TEXT NOT NULL,
+      nombre TEXT NOT NULL,
+      medida TEXT NOT NULL,
+      unidad TEXT,
+      objetivo NUMERIC(16,2) NOT NULL CHECK (objetivo >= 0),
+      actual NUMERIC(16,2),
+      responsable_id INT REFERENCES crm_usuarios(id),
+      recordar_cada INT NOT NULL DEFAULT 7 CHECK (recordar_cada >= 0),
+      creada_por INT REFERENCES crm_usuarios(id),
+      archivada_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`;
+  await sql`CREATE INDEX IF NOT EXISTS crm_metas_mes ON crm_metas (mes)`;
+  // Lo que se planeó antes de empezar el mes: si el objetivo cambia después, el reporte muestra los dos.
+  await sql`ALTER TABLE crm_metas ADD COLUMN IF NOT EXISTS planeado NUMERIC(16,2)`;
+  await sql`UPDATE crm_metas SET planeado = objetivo WHERE planeado IS NULL`;
+  // «Avisar en 3 días» de una tarea quieta.
+  await sql`ALTER TABLE crm_tareas ADD COLUMN IF NOT EXISTS avisar_desde TIMESTAMPTZ`;
+  await sql`ALTER TABLE crm_tareas ADD COLUMN IF NOT EXISTS meta_id INT REFERENCES crm_metas(id)`;
+  await sql`ALTER TABLE crm_tareas ADD COLUMN IF NOT EXISTS recordatorio BOOLEAN NOT NULL DEFAULT FALSE`;
+  await sql`CREATE INDEX IF NOT EXISTS crm_tareas_meta ON crm_tareas (meta_id)`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS crm_tareas_recordatorio ON crm_tareas (meta_id) WHERE recordatorio AND estado = 'abierta'`;
   await sql`
     CREATE TABLE IF NOT EXISTS crm_notas (
       id SERIAL PRIMARY KEY,

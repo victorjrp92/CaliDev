@@ -3,6 +3,7 @@ import { type Etapa, ETAPAS_ABIERTAS, NOMBRE_ETAPA } from "./etapas";
 import { ETAPAS_CLIENTE, type EtapaCliente, etapaCliente, NOMBRE_ETAPA_CLIENTE } from "./etapas-clientes";
 import { diasDesde, type Frio, frio, GUIA_CLIENTES, GUIA_VENTA, mensajeDe, urgencia } from "./etapas-guia";
 import { plata } from "./formato";
+import { type Avance, avanceDe } from "./procesos";
 import { ORIGENES } from "./listas-venta";
 import type { Oportunidad } from "./oportunidades";
 import { listarProyectos } from "./proyectos";
@@ -34,11 +35,17 @@ export type Tarjeta = {
   mensaje: string | null;
   proximoPaso: string | null;
   contacto: string | null;
+  /** Si se movió en la última semana; null si ya no tiene que moverse (terminado o cliente activo). */
+  avance: Avance | null;
   /** Responsable de la oportunidad (Venta); null en Clientes o sin responsable. */
   responsableId: number | null;
 };
 
-export type Columna = { clave: string; nombre: string; estrategia: string; limite: number | null; tarjetas: Tarjeta[] };
+export type Columna = {
+  clave: string; nombre: string; estrategia: string; limite: number | null; tarjetas: Tarjeta[];
+  /** Qué decir cuando la etapa no tiene límite (por defecto, que espera la cita) y cuando está vacía. */
+  sinLimite?: string; vacia?: string;
+};
 
 const ESPERA_CITA: Etapa[] = ["llamada1_agendada", "llamada2_agendada"];
 const ordenar = (t: Tarjeta[]) => t.sort((a, b) => urgencia(b.dias, b.limite) - urgencia(a.dias, a.limite));
@@ -68,6 +75,7 @@ export function tableroVenta(ops: Oportunidad[], ahora = new Date()): Columna[] 
         mensaje: mensajeDe(g.mensaje, { nombre: o.persona, empresa: o.empresa }),
         proximoPaso: o.proximo_paso,
         contacto: [o.whatsapp, o.correo].filter(Boolean).join(" · ") || null,
+        avance: avanceDe(o.created_at, o.etapa_desde, ahora),
         responsableId: o.responsable_id,
       };
     });
@@ -111,6 +119,7 @@ export async function tableroClientes(actor: Actor, ahora = new Date()): Promise
       mensaje: mensajeDe(g.mensaje, { nombre: p.persona, empresa: p.empresa ?? p.nombre }),
       proximoPaso: null,
       contacto: null,
+      avance: e === "activo" ? null : avanceDe(p.created_at, p.estado_at, ahora),
       responsableId: null,
     });
   }

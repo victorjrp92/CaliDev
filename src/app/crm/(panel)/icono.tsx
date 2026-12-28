@@ -10,6 +10,7 @@ const TRAZOS = {
   caja: <><path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5v-9z" /><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9" /></>,
   maletin: <><rect x="3" y="7" width="18" height="13" rx="2.5" /><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18M10.5 12.5v1.5h3v-1.5" /></>,
   robot: <><rect x="4" y="7" width="16" height="12" rx="3.5" /><path d="M12 3v4M9 12.5v1M15 12.5v1M2 12v3M22 12v3" /></>,
+  mapa: <><rect x="3" y="4" width="5" height="16" rx="1.5" /><rect x="9.5" y="4" width="5" height="10" rx="1.5" /><rect x="16" y="4" width="5" height="13" rx="1.5" /></>,
   lupa: <><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></>,
   mas: <path d="M12 5v14M5 12h14" />,
   flecha: <path d="M9 6l6 6-6 6" />,

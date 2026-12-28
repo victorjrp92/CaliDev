@@ -23,7 +23,7 @@ export const ENDPOINTS: Endpoint[] = [
   { metodo: "DELETE", ruta: "/api/crm/v1/sesion", permiso: "publico", hace: "Salir (borra la cookie)" },
   { metodo: "POST", ruta: "/api/crm/v1/invitacion", permiso: "publico", hace: "Aceptar una invitación eligiendo contraseña", cuerpo: "{token, contrasena}" },
   { metodo: "GET", ruta: "/api/crm/v1/yo", permiso: "sesion", hace: "Quién soy, por dónde entré y qué permisos tengo" },
-  { metodo: "GET", ruta: "/api/crm/v1/hoy", permiso: "sesion", hace: "Citas del día, tareas, oportunidades vencidas, aprobaciones, embudo y, con finanzas:leer, MRR, meta, mora y cobros que vencen (?dia=AAAA-MM-DD)" },
+  { metodo: "GET", ruta: "/api/crm/v1/hoy", permiso: "sesion", hace: "Citas del día, tareas, tareas quietas, cierre de metas del mes pasado, oportunidades vencidas, aprobaciones, embudo y, con finanzas:leer, MRR, meta, mora y cobros que vencen (?dia=AAAA-MM-DD)" },
 
   { metodo: "GET", ruta: "/api/crm/v1/personas", permiso: "contactos:leer", hace: "Buscar personas (?q=texto&limite=)" },
   { metodo: "POST", ruta: "/api/crm/v1/personas", permiso: "contactos:escribir", hace: "Crear persona", cuerpo: "{nombre, correo?, whatsapp?, usuario_ig?, empresa?, origen?, notas?}" },
@@ -56,8 +56,17 @@ export const ENDPOINTS: Endpoint[] = [
   { metodo: "POST", ruta: "/api/crm/v1/oportunidades/[id]/descuento", permiso: "descuento:aplicar", hace: "Cotizar con el precio de lista del arranque menos un descuento (tope 20 %, promo incluida; por encima va a Aprobaciones y responde 202). pct 0 = precio de lista", cuerpo: "{pct, motivo: cliente_grande|permanencia|contado|referido|otro, detalle?}" },
 
   { metodo: "GET", ruta: "/api/crm/v1/tareas", permiso: "tareas:leer", hace: "Tareas (?mia=1&area=&estado=abierta)" },
-  { metodo: "POST", ruta: "/api/crm/v1/tareas", permiso: "tareas:escribir", hace: "Crear tarea", cuerpo: "{titulo, area?, entidad?, entidad_id?, asignada_a?, vence_at?}" },
-  { metodo: "PATCH", ruta: "/api/crm/v1/tareas/[id]", permiso: "tareas:escribir", hace: "Tomar o cerrar una tarea", cuerpo: "{accion: tomar|hecha|cancelada}" },
+  { metodo: "POST", ruta: "/api/crm/v1/tareas", permiso: "tareas:escribir", hace: "Crear tarea", cuerpo: "{titulo, detalle?, area?, etapa?, entidad?, entidad_id?, asignada_a?, vence_at?, meta_id?}" },
+  { metodo: "PATCH", ruta: "/api/crm/v1/tareas/[id]", permiso: "tareas:escribir", hace: "Tomar, cerrar, mover de etapa o editar una tarea, o posponer 3 días el aviso de que está quieta", cuerpo: "{accion: tomar|hecha|cancelada|mover|editar|posponer, etapa? (mover), titulo?, detalle?, asignada_a?, vence_at?, meta_id? (editar)}" },
+  { metodo: "GET", ruta: "/api/crm/v1/metas", permiso: "tareas:leer", hace: "Metas del mes con su avance, ritmo, tareas y plan sugerido (?mes=AAAA-MM)" },
+  { metodo: "POST", ruta: "/api/crm/v1/metas", permiso: "metas:escribir", hace: "Crear una meta", cuerpo: "{mes, proceso, nombre, medida, objetivo, unidad?, actual?, responsable_id?, recordar_cada?: 0|1|3|7, repetir?: meses siguientes, 0 a 11}" },
+  { metodo: "GET", ruta: "/api/crm/v1/metas/reporte", permiso: "tareas:leer", hace: "Cumplimiento mes a mes: qué se logró y qué faltó (?desde=AAAA-MM&hasta=AAAA-MM&formato=csv)" },
+  { metodo: "PATCH", ruta: "/api/crm/v1/metas/[id]", permiso: "metas:escribir", hace: "Editar una meta o su avance manual", cuerpo: "{proceso?, nombre?, medida?, objetivo?, unidad?, actual?, responsable_id?, recordar_cada?}" },
+  { metodo: "DELETE", ruta: "/api/crm/v1/metas/[id]", permiso: "metas:escribir", hace: "Quitar una meta; sus tareas abiertas quedan sin meta" },
+  { metodo: "POST", ruta: "/api/crm/v1/metas/[id]/plan", permiso: "tareas:escribir", hace: "Crear las tareas del plan de una meta", cuerpo: "{pasos: [{titulo, vence: AAAA-MM-DD}]}" },
+  { metodo: "POST", ruta: "/api/crm/v1/metas/[id]/pasar", permiso: "metas:escribir", hace: "Pasar sus tareas abiertas a la misma meta del mes siguiente (la crea si falta)" },
+  { metodo: "POST", ruta: "/api/crm/v1/metas/copiar", permiso: "metas:escribir", hace: "Llenar un mes con las metas de otro o con las de ejemplo", cuerpo: "{mes, desde: AAAA-MM|ejemplo}" },
+  { metodo: "GET", ruta: "/api/crm/v1/procesos", permiso: "tareas:leer", hace: "Mapa de procesos: cuánto hay en cada etapa, qué está en marcha y qué se atrasó (?mia=1)" },
 
   { metodo: "GET", ruta: "/api/crm/v1/notas", permiso: "notas:leer", hace: "Notas de una entidad (?entidad=persona&id=7)" },
   { metodo: "POST", ruta: "/api/crm/v1/notas", permiso: "notas:escribir", hace: "Agregar nota o brief", cuerpo: "{entidad, entidad_id, tipo?: nota|brief|resumen_llamada, cuerpo}" },
