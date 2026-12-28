@@ -8,11 +8,11 @@ export function ColumnaTablero({ c, hrefCaso, abierta }: { c: Columna; hrefCaso:
       <header>
         <h2 className="titulo-3">{c.nombre} <span className="num font-normal text-[var(--texto-2)]">{c.tarjetas.length}</span></h2>
         <p className="col-estrategia">{c.estrategia}</p>
-        <p className="col-estrategia">{c.limite ? `Se enfría a los ${c.limite} días` : "Espera la cita"}</p>
+        <p className="col-estrategia">{c.limite ? `Se enfría a los ${c.limite} días` : (c.sinLimite ?? "Espera la cita")}</p>
       </header>
       {c.tarjetas.length
         ? c.tarjetas.map((t) => <TarjetaTablero key={t.id} t={t} href={hrefCaso(t.id)} abierta={abierta === t.id} />)
-        : <p className="nota px-1.5 pb-1.5">Nadie aquí.</p>}
+        : <p className="nota px-1.5 pb-1.5">{c.vacia ?? "Nadie aquí."}</p>}
     </section>
   );
 }

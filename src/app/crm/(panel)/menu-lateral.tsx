@@ -33,6 +33,7 @@ export function MenuLateral({ nombre, rol, pendientes, agentes }: { nombre: stri
       titulo: "Día a día",
       items: [
         { href: "/crm/hoy", texto: "Hoy", icono: "sol" },
+        { href: "/crm/procesos", texto: "Procesos", icono: "mapa" },
         { href: "/crm/agenda", texto: "Agenda", icono: "calendario" },
         { href: "/crm/aprobaciones", texto: "Aprobaciones", icono: "escudo", cuenta: pendientes },
       ],

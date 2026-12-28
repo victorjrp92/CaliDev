@@ -287,7 +287,7 @@
 }
 
 /* ── Tablero de etapas: Venta y Clientes (6-dic-2026) ────────────────── */
-.crm .tablero { display: flex; gap: 12px; align-items: flex-start; overflow-x: auto; padding-bottom: 10px; scroll-snap-type: x proximity; }
+.crm .tablero { display: flex; gap: 12px; align-items: flex-start; overflow-x: auto; padding-bottom: 10px; scroll-snap-type: x proximity; scroll-padding-inline: 28px; }
 .crm .col-etapa { flex: 0 0 264px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 14px; background: var(--columna); scroll-snap-align: start; }
 .crm .col-etapa > header { padding: 4px 6px 2px; display: flex; flex-direction: column; gap: 3px; }
 .crm .col-estrategia { font-size: 12px; line-height: 1.35; color: var(--texto-2); margin: 0; }
@@ -314,4 +314,81 @@
 @media (max-width: 760px) {
   .crm .col-etapa { flex-basis: 84%; }
   .crm .caso { top: auto; width: 100%; max-height: 88dvh; border-left: 0; border-radius: 16px 16px 0 0; }
+}
+
+/* ── Mapa de procesos (28-dic-2026) ──────────────────────────────────── */
+.crm .mapa-cabeza { display: flex; align-items: center; gap: 12px; padding: 16px 18px 12px; color: var(--texto); }
+.crm .mapa-cabeza:hover { color: var(--texto); background: var(--hover); }
+.crm .mapa-cabeza > svg { flex: none; color: var(--texto-2); }
+.crm .mapa-etapas { display: flex; gap: 6px; margin: 0; padding: 2px 18px 16px; list-style: none; overflow-x: auto; }
+.crm .mapa-etapas > li { flex: 1 0 104px; display: flex; flex-direction: column; gap: 5px; padding: 11px 12px; border-radius: 10px; background: var(--columna); color: var(--texto-2); }
+.crm .mapa-etapas > li[data-lleno] { background: var(--acento-suave); color: var(--texto); }
+.crm .mapa-etapas .numero-grande { font-size: 22px; }
+.crm .mapa-nombre { font-size: 12.5px; line-height: 1.3; }
+.crm .mapa-atraso { font-size: 12px; font-weight: 600; color: var(--peligro); }
+.crm .boton-chico[aria-current="step"]:disabled { opacity: 1; cursor: default; background: var(--acento-suave); color: var(--acento-texto); }
+@media (max-width: 760px) {
+  .crm .mapa-cabeza { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; padding: 14px 14px 12px; }
+  .crm .mapa-cabeza > :nth-child(2) { grid-row: 2; grid-column: 1 / -1; justify-content: flex-start; }
+  .crm .mapa-etapas { padding-left: 14px; padding-right: 14px; }
+}
+
+/* ── Tablero a pantalla completa y contadores de avance ──────────────── */
+.crm .cuerpo-amplio { max-width: none; flex: 1; padding-bottom: 24px; }
+.crm .tablero-amplio { flex: 1; align-items: stretch; min-height: 440px; }
+.crm .tablero-amplio .col-etapa { flex: 1 0 176px; padding: 10px; gap: 10px; }
+.crm .tablero-amplio .titulo-3 { font-size: 15px; }
+.crm .tablero-amplio .col-estrategia { font-size: 12.5px; }
+.crm .tablero-amplio .tarjeta { padding: 13px 14px; gap: 7px; }
+.crm .tablero-amplio .tarjeta .fuerte { font-size: 15px; line-height: 1.35; white-space: normal; overflow-wrap: break-word; }
+.crm .contadores { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.crm .contador-caja { display: flex; flex-direction: column; gap: 5px; padding: 14px 16px; border-radius: 14px; background: var(--lienzo); box-shadow: var(--sombra); color: var(--texto); }
+.crm a.contador-caja:hover { background: var(--hover); color: var(--texto); }
+.crm .contador-caja[aria-current="true"] { outline: 2px solid var(--acento); outline-offset: -1px; }
+.crm .contador-caja[data-tono="info"] .numero-grande { color: var(--info); }
+.crm .contador-caja[data-tono="alerta"] .numero-grande { color: var(--aviso); }
+.crm .contador-caja[data-tono="verde"] .numero-grande { color: var(--ok); }
+@media (max-width: 760px) {
+  .crm .tablero { scroll-padding-inline: 16px; }
+  .crm .tablero-amplio .col-etapa { flex: 0 0 84%; }
+  .crm .contadores { grid-template-columns: repeat(2, 1fr); }
+  .crm .contador-caja:first-child { grid-column: 1 / -1; }
+}
+
+/* ── Metas del mes (28-dic-2026) ─────────────────────────────────────── */
+.crm .metas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 16px; align-items: start; }
+.crm .meta { display: flex; flex-direction: column; gap: 14px; padding: 18px; min-width: 0; }
+.crm .meta-tareas { list-style: none; margin: 8px 0 0; padding: 0; max-height: 300px; overflow-y: auto; }
+.crm .meta-tareas > li { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid var(--linea); overflow-wrap: anywhere; }
+.crm .meta-abrir { cursor: pointer; font-weight: 600; color: var(--acento-texto); padding: 4px 0; }
+.crm details[open] > .meta-abrir { margin-bottom: 10px; }
+.crm .plan { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow-y: auto; }
+.crm .plan > li { display: grid; grid-template-columns: auto minmax(0, 1fr) 138px; align-items: center; gap: 8px; }
+.crm .plan .campo { font-size: 13.5px; padding: 0.4rem 0.6rem; }
+.crm .plan > li[data-fuera] .campo { opacity: 0.45; }
+.crm .plan input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--acento); }
+@media (max-width: 760px) {
+  .crm .plan > li { grid-template-columns: auto minmax(0, 1fr); }
+  .crm .plan > li > input[type="date"] { grid-column: 2; }
+}
+.crm .tarjeta .chip { max-width: 100%; white-space: normal; border-radius: 10px; overflow-wrap: anywhere; }
+.crm .plan textarea.campo { min-height: 2.5rem; line-height: 1.35; resize: none; field-sizing: content; }
+
+/* ── Reporte de metas (28-dic-2026) ──────────────────────────────────── */
+.crm .reporte-procesos { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.crm .reporte-procesos > div { display: grid; grid-template-columns: 120px minmax(60px, 1fr) 60px; align-items: center; gap: 12px; }
+.crm .reporte-procesos dd { margin: 0; }
+.crm .reporte-faltan { padding: 14px 18px 18px; border-top: 1px solid var(--linea); display: flex; flex-direction: column; gap: 10px; }
+.crm .reporte-faltan ul { margin: 4px 0 0; padding-left: 18px; list-style: disc; }
+@media print {
+  @page { margin: 14mm; }
+  .crm .lateral, .crm .no-imprimir, .crm .barra .segmentado { display: none; }
+  .crm, .crm .principal { background: #fff; }
+  .crm .marco, .crm .principal { display: block; }
+  .crm .barra { position: static; padding: 0 0 12px; }
+  .crm .cuerpo { padding: 12px 0 0; max-width: none; }
+  .crm .bloque, .crm .panel { box-shadow: none; border: 1px solid var(--linea); overflow: visible; }
+  .crm .reporte-mes tr, .crm .reporte-faltan li { break-inside: avoid; }
+  .crm .panel-cabeza, .crm .reporte-faltan h3 { break-after: avoid; }
+  .crm :is(.chip, .riel, .riel > span) { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

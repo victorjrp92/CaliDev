@@ -4,10 +4,11 @@ import { type CitaAgenda, citasEntre, citasSinHora, diaColombia, semanaColombia 
 import { type Aprobacion, listarAprobaciones } from "./aprobaciones";
 import { type Cobro, cobrosQueVencen } from "./cobros";
 import { resumen } from "./finanzas";
+import { type CierreMetas, cierreReciente } from "./metas-reporte";
 import { listarOportunidades, type Oportunidad } from "./oportunidades";
 import { type Permiso, tienePermiso } from "./permisos";
 import { type Tarjeta, tableroClientes, tableroVenta } from "./tablero";
-import { listarTareas, type Tarea } from "./tareas";
+import { listarTareas, type Tarea, tareasQuietas } from "./tareas";
 
 /**
  * Pestaña Hoy (spec §3 y §8): las llamadas del día con su brief, lo vencido,
@@ -48,6 +49,10 @@ export type Hoy = {
   citas: CitaAgenda[] | null;
   citas_sin_hora: number | null;
   tareas: Tarea[] | null;
+  /** Abiertas que llevan 7 días o más sin cambiar de etapa y no están ya en `tareas`. */
+  tareas_quietas: Tarea[] | null;
+  /** La primera semana del mes: cómo cerraron las metas del anterior. */
+  cierre_metas: CierreMetas | null;
   oportunidades_vencidas: Oportunidad[] | null;
   /** Personas y clientes que pasaron (o están por pasar) el límite de días de su etapa, lo más atrasado primero. */
   enfriandose: Tarjeta[] | null;
@@ -122,6 +127,8 @@ export async function hoy(actor: Actor, opciones: { dia?: string | null; ahora?:
   const citas = puede("agenda:leer") ? await citasEntre(desde, hasta) : null;
   const sinHora = puede("agenda:leer") ? (await citasSinHora(200)).length : null;
   const tareas = puede("tareas:leer") ? await listarTareas({ estado: "abierta", venceAntes: hasta.toISOString(), limite: 100 }) : null;
+  const quietas = puede("tareas:leer") ? (await tareasQuietas(ahora)).filter((t) => !tareas?.some((x) => x.id === t.id)) : null;
+  const cierre = puede("tareas:leer") ? await cierreReciente(actor, ahora) : null;
   const vencidas = puede("ventas:leer") ? await listarOportunidades({ abiertas: true, vencenAntes: ahora.toISOString(), limite: 100 }) : null;
   let enfriandose: Tarjeta[] | null = null;
   if (puede("ventas:leer")) {
@@ -146,5 +153,5 @@ export async function hoy(actor: Actor, opciones: { dia?: string | null; ahora?:
     };
   }
 
-  return { dia, ahora: ahora.toISOString(), citas, citas_sin_hora: sinHora, tareas, oportunidades_vencidas: vencidas, enfriandose, aprobaciones, embudo: e, finanzas };
+  return { dia, ahora: ahora.toISOString(), citas, citas_sin_hora: sinHora, tareas, tareas_quietas: quietas, cierre_metas: cierre, oportunidades_vencidas: vencidas, enfriandose, aprobaciones, embudo: e, finanzas };
 }
