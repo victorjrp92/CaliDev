@@ -7,15 +7,16 @@ const TEXTO = {
     titulo: "Entendemos de negocios y de tecnología",
     texto: "En la primera llamada hablas con Karen o con Victor, que son quienes van a hacer el trabajo.",
     karen: {
-      papel: "Convierte el plan en algo que funciona.",
+      papel: "Me das un problema y te construyo una solución escalable.",
       trayectoria: [
-        "Tres años y medio en una empresa de software, haciendo las pantallas que la gente usa.",
-        "Soporte y bases de datos en la Gobernación del Valle del Cauca.",
-        "Especialización en bases de datos y diplomado en ciberseguridad.",
-        "Ha enseñado a construir páginas web.",
+        "Participó en la renovación de una plataforma clínica de más de 10 años, hoy usada por más de 500 personas.",
+        "Ordenó más de 120 casos de desarrollo y soporte, reduciendo en 20 % los retrasos y reprocesos.",
+        "Destrabó pendientes críticos represados desde 2022 junto al equipo médico.",
+        "Creó módulos nuevos y actualizó la base de ingeniería en una plataforma estudiantil, además de colaborar en consultoría tecnológica y una empresa de producción.",
+        "Ha formado a estudiantes en maquetación web (HTML, CSS y bases de WordPress) en modalidad virtual.",
       ],
       texto:
-        "Ingeniera de sistemas, con siete años como desarrolladora. Está por terminar su maestría en Gerencia de Ingeniería. Hace que tu equipo lo use sin enredos y que aguante cuando la empresa crezca.",
+        "Con más de 7 años de experiencia en TI, une desarrollo web, orden de requerimientos y docencia en entornos reales; cursa una Maestría en Gerencia de Ingeniería en la UAO.",
     },
     victor: {
       papel: "Entiende tu negocio y arma el plan.",
@@ -34,15 +35,16 @@ const TEXTO = {
     titulo: "We understand business and technology",
     texto: "On the first call you speak with Karen or Victor, the people who will do the work.",
     karen: {
-      papel: "Turns the plan into something that works.",
+      papel: "You give me a problem and I build you a scalable solution.",
       trayectoria: [
-        "Three and a half years at a software company, building the screens people use.",
-        "Support and databases at the regional government of Valle del Cauca, Colombia.",
-        "Postgraduate studies in databases and a diploma in cybersecurity.",
-        "Has taught people to build websites.",
+        "Took part in the renewal of a clinical platform more than 10 years old, now used by more than 500 people.",
+        "Organized more than 120 development and support cases, reducing delays and rework by 20%.",
+        "Unblocked critical work pending since 2022, together with the medical team.",
+        "Built new modules and updated the engineering foundation of a student platform, and has also worked with a technology consultancy and a production company.",
+        "Has trained students in web layout (HTML, CSS and WordPress basics) in online courses.",
       ],
       texto:
-        "Systems engineer with seven years as a developer. About to finish a master's in Engineering Management. Makes sure your team can use it without trouble and that it holds up as the company grows.",
+        "With more than 7 years of experience in IT, combines web development, requirements management and teaching in real settings. Studying for a master's in Engineering Management at UAO, in Cali.",
     },
     victor: {
       papel: "Understands your business and draws up the plan.",
