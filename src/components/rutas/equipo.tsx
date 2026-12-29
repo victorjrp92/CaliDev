@@ -73,7 +73,7 @@ export function Equipo({ idioma }: ConIdioma) {
         idioma={idioma}
         foto="/rutas/karen.webp"
         nombre="Karen Cortés"
-        cargo="CTO & Partner"
+        cargo="Co-founder & CTO"
         papel={karen.papel}
         trayectoria={karen.trayectoria}
       >
@@ -83,7 +83,7 @@ export function Equipo({ idioma }: ConIdioma) {
         idioma={idioma}
         foto="/rutas/victor.webp"
         nombre="Victor Ramos"
-        cargo="CEO & Partner"
+        cargo="Co-founder & CEO"
         papel={victor.papel}
         trayectoria={victor.trayectoria}
       >
