@@ -21,8 +21,9 @@ const TEXTO = {
     victor: {
       papel: "Entiende tu negocio y arma el plan.",
       trayectoria: [
-        "Llevó la inteligencia artificial a una cadena de hoteles alemana con más de 100 empleados. A los seis meses, casi 8 de cada 10 la usaban.",
-        "Juntó la información de 14 hoteles en un solo reporte, con 85 % menos trabajo a mano.",
+        "Enseñó a usar inteligencia artificial a más de 100 empleados de una cadena de 14 hoteles en Alemania. A los seis meses, casi 8 de cada 10 la usaban.",
+        "Presentó a la gerencia de esa cadena un plan de inversión de 165.000 euros y se lo aprobaron completo.",
+        "Juntó la información de los 14 hoteles en un solo reporte, con 85 % menos trabajo a mano.",
         "Lideró la captación de clientes nuevos para Uber Eats en Frankfurt y superó la meta en un 50 %.",
         "En un año, su equipo creció de 5 a más de 60 personas y pasó de una ciudad a cuatro en Hessen, Alemania.",
         "Estudió finanzas en Icesi, en Cali. Trabaja en español, inglés y alemán.",
@@ -50,8 +51,9 @@ const TEXTO = {
     victor: {
       papel: "Understands your business and draws up the plan.",
       trayectoria: [
-        "Brought artificial intelligence to a German hotel chain with more than 100 employees. Six months later, almost 8 out of 10 were using it.",
-        "Brought the information of 14 hotels into one report, with 85% less manual work.",
+        "Taught more than 100 employees of a 14-hotel chain in Germany to use artificial intelligence. Six months later, almost 8 out of 10 were using it.",
+        "Presented a €165,000 investment plan to the chain's management and got it approved in full.",
+        "Brought the information of all 14 hotels into one report, with 85% less manual work.",
         "Led new customer acquisition for Uber Eats in Frankfurt and beat the target by 50%.",
         "In one year, the team grew from 5 to more than 60 people and from one city to four in Hesse, Germany.",
         "Studied finance at Icesi, in Cali. Works in Spanish, English and German.",
