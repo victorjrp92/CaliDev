@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { sql } from "@/lib/db";
 import type { Actor } from "./actor";
 import { asegurarEsquema } from "./esquema";
-import { crearPlantilla, enviarCorreoA, limpiarRespuesta, listarMensajes, listarPlantillas, marcarBaja, personaDeToken, quitarBaja, recibirCorreo, tokenBaja } from "./mensajes";
+import { crearPlantilla, enviarCorreoA, limpiarRespuesta, listarMensajes, listarPlantillas, marcarBaja, personaDeToken, quitarBaja, recibirCorreo, sinCita, tokenBaja } from "./mensajes";
 import { crearPersona, lineaDeTiempo } from "./personas";
 import { firmaValida, firmar, type Recibido, type Salida, usarTransporte } from "./resend";
 import { crearUsuario } from "./usuarios";
@@ -178,6 +178,9 @@ test("entrante: vuelve a su hilo una vez, sin lo citado; desconocido crea person
 
   assert.equal((await recibirCorreo({ type: "email.sent", data: { email_id: "x" } })).estado, "ignorado");
   assert.equal(limpiarRespuesta("Hola\nOn Mon, Dec 8, 2026 at 10:00 AM Andrés <a@b.co> wrote:\n> viejo"), "Hola");
+  const soloCita = "El lun, 1 mar 2027 a las 10:00, Andrés (<a@b.co>) escribió:\n> no les escribo más";
+  assert.equal(sinCita(soloCita), "", "lo que escribimos nosotros no cuenta como respuesta");
+  assert.equal(limpiarRespuesta(soloCita), soloCita, "en el historial se guarda algo");
 });
 
 test("plantillas: sembradas desde la guía de etapas; editarlas solo dueño o socia", async () => {

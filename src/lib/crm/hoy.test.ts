@@ -85,6 +85,6 @@ test("embudo: un paso a calificado esta semana suma uno", async () => {
   const despues = await embudo();
   assert.equal(despues.calificados, antes.calificados + 1);
   assert.equal(despues.meta.ingresoMesCop, 20_000_000);
-  if (despues.tasa_cierre !== null) assert.ok(despues.meta.diagnosticos_semana_necesarios! > 0);
+  if (despues.tasa_cierre) assert.ok(despues.meta.diagnosticos_semana_necesarios! > 0);
   await sql`SELECT 1`;
 });

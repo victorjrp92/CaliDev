@@ -31,7 +31,10 @@ const PAGINAS: ReadonlyArray<{ ruta: string; frecuencia: Frecuencia; prioridad: 
   { ruta: '/privacy', frecuencia: 'yearly', prioridad: 0.2 },
 ];
 
-export default function sitemap(): MetadataRoute.Sitemap {
+/** Los artículos que publica el CRM entran sin volver a desplegar. */
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   /**
    * Sin `lastModified`. Antes era `new Date()`, o sea la hora de compilar: cada
    * despliegue juraba que las doce páginas habían cambiado aunque no se hubiera
@@ -59,8 +62,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
    * solo artículo en alemán. `/de/blog` sí se anuncia, porque la página existe
    * y ofrece los textos de otros idiomas señalados como tales.
    */
-  const articulos = routing.locales.flatMap(idioma =>
-    getAllPosts(idioma).map(articulo => ({
+  const porIdioma = await Promise.all(routing.locales.map(async idioma => ({ idioma, posts: await getAllPosts(idioma) })));
+  const articulos = porIdioma.flatMap(({ idioma, posts }) =>
+    posts.map(articulo => ({
       url: `${SITIO}/${idioma}/blog/${articulo.slug}`,
       // La fecha sale del frontmatter; si algún artículo se quedara sin ella,
       // omitimos el campo en vez de emitir un `Invalid Date` que rompe el XML.

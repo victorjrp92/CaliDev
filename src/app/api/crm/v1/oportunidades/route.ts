@@ -23,6 +23,7 @@ export const POST = api(async (request) => {
   if (b.valor_arranque != null || b.valor_mensual != null) exigir(a, "precio:fijar");
   const d = {
     titulo: textoReq(b, "titulo", 200),
+    producto: texto(b, "producto", { max: 80 }),
     personaId: entero(b, "persona_id"),
     empresaId: entero(b, "empresa_id"),
     etapa: texto(b, "etapa") ?? undefined,

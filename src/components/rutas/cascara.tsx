@@ -1,5 +1,6 @@
 import { Funnel_Display, Funnel_Sans } from "next/font/google";
 import type { ReactNode } from "react";
+import { Medidor } from "@/components/medidor";
 import { zenKaku } from "@/fonts/zen-kaku";
 import "@/styles/rutas/index.css";
 
@@ -18,7 +19,10 @@ export function Cascara({ idioma, children }: { idioma: string; children: ReactN
       className={`rutas-html ${titulo.variable} ${texto.variable} ${zenKaku}`}
       data-scroll-behavior="smooth"
     >
-      <body className="rutas-pagina">{children}</body>
+      <body className="rutas-pagina">
+        {children}
+        <Medidor conTexto />
+      </body>
     </html>
   );
 }

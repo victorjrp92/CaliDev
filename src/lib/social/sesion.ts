@@ -11,7 +11,7 @@ import { NextResponse } from "next/server";
  * La cookie va con path "/" porque la usan tanto las páginas (/social) como
  * las rutas de API (/api/social); lo que distingue el panel es el payload.
  */
-const COOKIE = "panel_social";
+export const COOKIE = "panel_social";
 const DURACION_DIAS = 30;
 
 function secreto() {

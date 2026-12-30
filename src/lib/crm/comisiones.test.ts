@@ -9,6 +9,7 @@ import { aplicarDescuento } from "./descuentos";
 import { asegurarEsquema } from "./esquema";
 import { crearOportunidad, editarOportunidad, moverEtapa, oportunidadPorId } from "./oportunidades";
 import { tienePermiso } from "./permisos";
+import { avanceDe, listarPremios, pagarPremios, premiosAlDia } from "./premios";
 import { crearPersona } from "./personas";
 import { usarProveedorTasas } from "./tasas";
 import { crearUsuario } from "./usuarios";
@@ -41,13 +42,13 @@ async function producto(): Promise<number> {
   return id;
 }
 
-async function lead(a: Actor, responsable: Actor, productoId: number) {
+async function lead(a: Actor, responsable: Actor, productoId: number, conArranque = true) {
   const p = await crearPersona(a, { nombre: `Cliente ${++n}`, correo: `cli${n}+${s}@prueba.dev`, empresa: `Empresa com ${n} ${s}`, origen: "prueba" });
   const o = await crearOportunidad(a, {
     titulo: `ServiNomic ${n}`, personaId: p.id, empresaId: p.empresa_id, proximoPaso: "Llamar", proximoPasoAt: "2034-06-01",
     responsableId: responsable.usuario.id,
   });
-  await sql`UPDATE crm_oportunidades SET producto_id = ${productoId} WHERE id = ${o.id}`;
+  await sql`UPDATE crm_oportunidades SET producto_id = ${productoId}, valor_arranque = ${conArranque ? 2000000 : null} WHERE id = ${o.id}`;
   return { persona: p, oportunidad: o };
 }
 
@@ -232,4 +233,147 @@ test("responsable: el vendedor no se pasa leads ajenos (la comisión es del resp
   await editarOportunidad(dueno, libre.id, { responsableId: null });
   assert.equal((await editarOportunidad(vend, libre.id, { responsableId: vend.usuario.id })).responsable_id, vend.usuario.id);
   assert.equal((await editarOportunidad(dueno, deVictor.id, { responsableId: vend.usuario.id })).responsable_id, vend.usuario.id, "el dueño asigna");
+});
+
+/* ---------- Tramos 40/20/15 y premio de las mensualidades (28-dic-2026) ---------- */
+
+const REGLA_2027 = { tramos: [{ hasta: 5, pct: 40 }, { hasta: 15, pct: 20 }, { hasta: null, pct: 15 }], meta_cop: 3_000_000, pct_premio: 10 };
+
+/** Vende y gana una oportunidad de 2.000.000 de arranque; devuelve empresa, persona y su comisión. */
+async function venta(dueno: Actor, vend: Actor, prod: number) {
+  const { persona, oportunidad: o } = await lead(dueno, vend, prod);
+  await aplicarDescuento(vend, o.id, { pct: 0 });
+  await ganar(vend, o.id);
+  return { persona, o, comision: (await listarComisiones(vend)).find((k) => k.oportunidad_id === o.id)! };
+}
+
+test("tramos: 40 % hasta la venta 5, 20 % de la 6 a la 15, 15 % desde la 16; una anulada libera su puesto", async () => {
+  await asegurarEsquema();
+  const dueno = await usuario("dueno");
+  const vend = await usuario("vendedor");
+  const prod = await producto();
+  await assert.rejects(crearRegla(dueno, { tramos: [{ hasta: 5, pct: 40 }] }), codigo(400, "campo_invalido"), "falta el último tramo abierto");
+  await assert.rejects(crearRegla(dueno, { tramos: [{ hasta: 5, pct: 40 }, { hasta: 3, pct: 20 }, { hasta: null, pct: 1 }] }), codigo(400, "campo_invalido"), "tramos en desorden");
+  await assert.rejects(crearRegla(dueno, { pct_arranque: 10, meta_cop: 1000 }), codigo(400, "campo_invalido"), "meta sin % de premio");
+  await crearRegla(dueno, { vendedor_id: vend.usuario.id, ...REGLA_2027 });
+
+  const ventas: Awaited<ReturnType<typeof venta>>[] = [];
+  for (let i = 0; i < 5; i++) ventas.push(await venta(dueno, vend, prod));
+  assert.deepEqual(ventas.map((v) => [v.comision.numero, Number(v.comision.valor_cop)]), [1, 2, 3, 4, 5].map((x) => [x, 800000]));
+
+  // La tercera se cae: la siguiente toma su puesto y las demás no se mueven.
+  await moverEtapa(vend, ventas[2].o.id, { a: "perdido", motivoPerdidaClave: "otro", motivoPerdida: "Se echó para atrás" });
+  const toma = await venta(dueno, vend, prod);
+  assert.deepEqual([toma.comision.numero, Number(toma.comision.valor_cop)], [3, 800000]);
+
+  // Dos cierres a la vez no repiten número: son la 6 y la 7, ambas al 20 %.
+  const dos = await Promise.all([lead(dueno, vend, prod), lead(dueno, vend, prod)]);
+  for (const x of dos) await aplicarDescuento(vend, x.oportunidad.id, { pct: 0 });
+  await Promise.all(dos.map((x) => ganar(vend, x.oportunidad.id)));
+  const de = (await listarComisiones(vend)).filter((k) => dos.some((x) => x.oportunidad.id === k.oportunidad_id));
+  assert.deepEqual(de.map((k) => k.numero).sort(), [6, 7]);
+  assert.deepEqual(de.map((k) => Number(k.valor_cop)), [400000, 400000]);
+
+  // Los números 8 a 14 se siembran directo; 15 y 16 se venden de verdad.
+  for (let i = 8; i <= 14; i++) {
+    const x = await lead(dueno, vend, prod);
+    await sql`INSERT INTO crm_comisiones (vendedor_id, oportunidad_id, moneda, tasa_cop, regla, valor_cop, numero) VALUES (${vend.usuario.id}, ${x.oportunidad.id}, 'COP', 1, '{}', 0, ${i})`;
+  }
+  const quince = await venta(dueno, vend, prod);
+  const dieciseis = await venta(dueno, vend, prod);
+  assert.deepEqual([quince.comision.numero, Number(quince.comision.valor_cop)], [15, 400000]);
+  assert.deepEqual([dieciseis.comision.numero, Number(dieciseis.comision.valor_cop)], [16, 300000]);
+  // La caída que se vuelve a ganar toma el primer puesto libre, no el suyo.
+  await ganar(vend, ventas[2].o.id);
+  assert.equal((await listarComisiones(vend)).find((k) => k.oportunidad_id === ventas[2].o.id)?.numero, 17);
+});
+
+test("premio: al llegar a la meta gana el % de las mensualidades siguientes de sus clientes, una vez por pago, y se paga en un gasto", async () => {
+  await asegurarEsquema();
+  const dueno = await usuario("dueno");
+  const vend = await usuario("vendedor");
+  const otro = await usuario("vendedor");
+  const prod = await producto();
+  await crearRegla(dueno, { vendedor_id: vend.usuario.id, ...REGLA_2027 });
+  const a = await venta(dueno, vend, prod);
+  const b = await venta(dueno, vend, prod);
+  const c = await venta(dueno, otro, prod);
+
+  // 800.000 × 3 = 2.400.000: aún no llega y las mensualidades de antes no dan premio.
+  await cobroPagado(dueno, a.persona.id, "arranque");
+  await cobroPagado(dueno, a.persona.id, "mensualidad");
+  await cobroPagado(dueno, c.persona.id, "arranque"); // de otro vendedor: no suma aquí
+  await cobroPagado(dueno, b.persona.id, "arranque");
+  assert.deepEqual(await avanceDe(vend, vend.usuario.id), { ventas: 2, pct: 40, siguiente: 3, pagado_cop: 2400000, meta_cop: 3000000, falta_cop: 600000, alcanzada_at: null, pct_premio: 10 });
+  assert.equal((await listarPremios(vend)).length, 0);
+
+  await cobroPagado(dueno, b.persona.id, "mensualidad"); // este la cruza: 3.200.000
+  const cruzo = await avanceDe(vend, vend.usuario.id);
+  assert.ok(cruzo.alcanzada_at);
+  assert.equal(cruzo.falta_cop, 0);
+  assert.equal((await listarPremios(vend)).length, 0, "el pago que cruza la meta no da premio");
+
+  const m1 = await cobroPagado(dueno, a.persona.id, "mensualidad");
+  await cobroPagado(dueno, a.persona.id, "cuota"); // no es mensualidad
+  await cobroPagado(dueno, c.persona.id, "mensualidad"); // cliente de otro
+  await premiosAlDia();
+  await premiosAlDia();
+  let p = await listarPremios(vend);
+  assert.deepEqual(p.map((x) => [x.cobro_id, Number(x.valor_cop), x.estado]), [[m1, 80000, "por_pagar"]]);
+  assert.equal((await listarPremios(otro)).length, 0);
+
+  // La meta queda congelada: una regla nueva más alta no la quita.
+  await crearRegla(dueno, { vendedor_id: vend.usuario.id, ...REGLA_2027, meta_cop: 90_000_000, pct_premio: 5 });
+  await cobroPagado(dueno, b.persona.id, "mensualidad");
+  p = await listarPremios(vend);
+  assert.deepEqual(p.map((x) => Number(x.valor_cop)), [80000, 80000]);
+
+  await assert.rejects(pagarPremios(vend, vend.usuario.id), codigo(403, "sin_permiso"));
+  const pago = await pagarPremios(dueno, vend.usuario.id);
+  assert.equal(pago.valor_cop, 160000);
+  await assert.rejects(pagarPremios(dueno, vend.usuario.id), codigo(409, "no_por_pagar"));
+  const g = await sql<{ valor: string; categoria: string }>`SELECT valor, categoria FROM crm_gastos WHERE id = ${pago.gasto_id}`;
+  assert.deepEqual([Number(g.rows[0].valor), g.rows[0].categoria], [160000, "Comisiones de venta"]);
+  assert.ok((await listarPremios(vend)).every((x) => x.estado === "pagada" && x.gasto_id === pago.gasto_id));
+
+  // Si el vendedor se va, los pagos de ese tiempo no le dan premio ni aunque vuelva.
+  await sql`UPDATE crm_usuarios SET activo = FALSE WHERE id = ${vend.usuario.id}`;
+  await cobroPagado(dueno, a.persona.id, "mensualidad");
+  await sql`UPDATE crm_usuarios SET activo = TRUE WHERE id = ${vend.usuario.id}`;
+  await premiosAlDia();
+  assert.equal((await listarPremios(vend)).filter((x) => x.estado === "por_pagar").length, 0);
+});
+
+test("premio: vender más a un cliente viejo no le da al vendedor las mensualidades que ya existían", async () => {
+  await asegurarEsquema();
+  const dueno = await usuario("dueno");
+  const vend = await usuario("vendedor");
+  const prod = await producto();
+  await crearRegla(dueno, { vendedor_id: vend.usuario.id, ...REGLA_2027, meta_cop: 700_000 });
+  const { persona, oportunidad: o } = await lead(dueno, vend, prod);
+  await sql`INSERT INTO crm_suscripciones (empresa_id, producto_id, valor_mensual, moneda, inicio, created_at)
+    SELECT empresa_id, ${prod}, 150000, 'COP', '2026-01-01', '2026-01-01' FROM crm_personas WHERE id = ${persona.id}`;
+  await aplicarDescuento(vend, o.id, { pct: 0 });
+  await ganar(vend, o.id);
+  await cobroPagado(dueno, persona.id, "mensualidad");
+  assert.equal((await avanceDe(vend, vend.usuario.id)).pagado_cop, 0);
+  await cobroPagado(dueno, persona.id, "arranque");
+  assert.ok((await avanceDe(vend, vend.usuario.id)).alcanzada_at, "el arranque de lo que vendió sí cuenta");
+  await cobroPagado(dueno, persona.id, "mensualidad");
+  assert.equal((await listarPremios(vend)).length, 0);
+});
+
+test("un vendedor no gana sin arranque escrito; un 0 escrito sí vale", async () => {
+  const dueno = await usuario("dueno");
+  const v = await usuario("vendedor");
+  const p = await producto();
+  const a = (await lead(dueno, v, p, false)).oportunidad.id;
+  await assert.rejects(ganar(v, a), codigo(400, "falta_arranque"));
+  assert.equal((await sql`SELECT id FROM crm_comisiones WHERE oportunidad_id = ${a}`).rowCount, 0);
+  await aplicarDescuento(v, a, { pct: 0 });
+  await ganar(v, a);
+  assert.equal(Number((await sql<{ base_arranque_cop: string }>`SELECT base_arranque_cop FROM crm_comisiones WHERE oportunidad_id = ${a}`).rows[0].base_arranque_cop), 2000000);
+  const cero = (await lead(dueno, v, p, false)).oportunidad.id;
+  await sql`UPDATE crm_oportunidades SET valor_arranque = 0 WHERE id = ${cero}`;
+  await ganar(v, cero);
 });

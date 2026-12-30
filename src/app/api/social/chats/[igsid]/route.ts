@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
+import { pausarChat } from "@/lib/social/responder";
 import { sinSesion } from "@/lib/social/sesion";
 
 export const dynamic = "force-dynamic";
@@ -18,8 +19,6 @@ export async function POST(peticion: Request, { params }: { params: Promise<{ ig
     const e = b.etiquetas.filter((x: unknown) => typeof x === "string").slice(0, 10).map((x: string) => x.slice(0, 30));
     await sql`UPDATE social_personas SET etiquetas = ${JSON.stringify(e)} WHERE igsid = ${igsid}`;
   }
-  if (typeof b.pausado === "boolean") {
-    await sql`UPDATE social_personas SET paso = ${b.pausado ? "revision" : "esperando_texto"}, actualizado = NOW() WHERE igsid = ${igsid}`;
-  }
+  if (typeof b.pausado === "boolean") await pausarChat(igsid, b.pausado);
   return NextResponse.json({ ok: true });
 }

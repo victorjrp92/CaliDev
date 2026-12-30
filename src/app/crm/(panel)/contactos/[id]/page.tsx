@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/app/crm/(panel)/enlace";
 import { notFound } from "next/navigation";
+import { listarConversaciones } from "@/lib/crm/bandeja/conversaciones";
 import { listarAuditoria } from "@/lib/crm/auditoria";
 import { fechaHora } from "@/lib/crm/formato";
 import { listarMensajes, listarPlantillas } from "@/lib/crm/mensajes";
@@ -17,6 +18,7 @@ import { Seccion } from "../../seccion";
 import { SinPermiso } from "../../sin-permiso";
 import { Vacio } from "../../vacio";
 import { FilaOportunidad } from "../../ventas/fila-oportunidad";
+import { ListaConversaciones } from "../../bandeja/lista-conversaciones";
 import { BajaPersona } from "./baja-persona";
 import { EditarPersona } from "./editar-persona";
 import { NovedadesPersona } from "./novedades-persona";
@@ -32,13 +34,14 @@ export default async function PersonaPagina({ params }: { params: Promise<{ id: 
   const p = Number.isInteger(id) && id > 0 ? await personaPorId(id) : null;
   if (!p) notFound();
   const ahora = new Date();
-  const [oportunidades, notas, hitos, auditoria, mensajes, plantillas] = await Promise.all([
+  const [oportunidades, notas, hitos, auditoria, mensajes, plantillas, conversaciones] = await Promise.all([
     tiene(a, "ventas:leer") ? listarOportunidades({ personaId: id, limite: 100 }) : Promise.resolve(null),
     tiene(a, "notas:leer") ? notasDe("persona", id) : Promise.resolve(null),
-    lineaDeTiempo(id, 100),
+    lineaDeTiempo(id, 100, a),
     tiene(a, "auditoria:leer") ? listarAuditoria({ entidad: "persona", id: String(id), limite: 100 }) : Promise.resolve(null),
     listarMensajes(a, { personaId: id }),
     listarPlantillas(a, { canal: "correo" }),
+    listarConversaciones(a, { personaId: id }),
   ]);
   const iso = (v: string | Date | null) => (v ? new Date(v).toISOString() : null);
   const datos: [string, React.ReactNode][] = [
@@ -83,6 +86,11 @@ export default async function PersonaPagina({ params }: { params: Promise<{ id: 
               <div className="bloque divide-y divide-[var(--linea)]">{oportunidades.map((o) => <FilaOportunidad key={o.id} o={o} ahora={ahora} />)}</div>
             ) : <Vacio>Sin oportunidades todavía.</Vacio>}
           </Seccion>
+          {conversaciones.length > 0 && (
+            <Seccion titulo="Conversaciones" cuenta={conversaciones.length}>
+              <div className="bloque"><ListaConversaciones conversaciones={conversaciones} ahora={ahora} /></div>
+            </Seccion>
+          )}
           <Seccion titulo="Correos" cuenta={new Set(mensajes.map((m) => m.hilo)).size || null}>
             <Correos mensajes={mensajes} correo={p.correo} oportunidadId={null} plantillas={plantillas.filter((x) => !(x.categoria === "comercial" ? p.baja_comercial_at : p.baja_servicio_at))} vendedor={a.usuario.nombre} puedeEnviar={tiene(a, "mensajes:enviar")}
               persona={{ id: p.id, nombre: p.nombre, empresa: p.empresa, bajaComercial: !!p.baja_comercial_at, bajaServicio: !!p.baja_servicio_at }} />

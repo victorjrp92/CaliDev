@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { nombresDeProductos } from "@/lib/crm/catalogo";
 import { type Etapa, ETAPAS_ABIERTAS, ETAPAS_CERRADAS, NOMBRE_ETAPA } from "@/lib/crm/etapas";
 import { paraInputFecha } from "@/lib/crm/formato";
 import { listarOportunidades } from "@/lib/crm/oportunidades";
@@ -65,7 +66,7 @@ export default async function Ventas({ searchParams }: Props) {
 
   // La ficha del lead (contacto e historial de la persona) solo para quien puede leer contactos.
   const personaLead = oportunidadAbierta?.persona_id && tiene(a, "contactos:leer") ? await personaPorId(oportunidadAbierta.persona_id) : null;
-  const hitosLead = personaLead ? await lineaDeTiempo(personaLead.id, 8) : [];
+  const hitosLead = personaLead ? await lineaDeTiempo(personaLead.id, 8, a) : [];
   const lead: DatosLead | null = oportunidadAbierta && personaLead ? {
     id: oportunidadAbierta.id, correo: personaLead.correo, whatsapp: personaLead.whatsapp, bajaComercial: !!personaLead.baja_comercial_at,
     proximoPaso: oportunidadAbierta.proximo_paso, proximoPasoAt: oportunidadAbierta.proximo_paso_at, hitos: hitosLead,
@@ -74,6 +75,7 @@ export default async function Ventas({ searchParams }: Props) {
   const personaInicial = Number(sp.persona) || null;
   const nueva = sp.nueva === "1" || !!personaInicial;
   const personas = escribir && nueva && tiene(a, "contactos:leer") ? await buscarPersonas(null, 200) : [];
+  const productos = escribir && nueva ? await nombresDeProductos() : [];
   const nFrias = tablero ? frias(tablero) : 0;
 
   return (
@@ -96,7 +98,7 @@ export default async function Ventas({ searchParams }: Props) {
       />
       <Cuerpo ancho={!!tablero}>
         {escribir && nueva && (
-          <NuevaOportunidad personas={personas.map((p) => ({ id: p.id, nombre: p.nombre, empresa: p.empresa }))} personaInicial={personaInicial}
+          <NuevaOportunidad personas={personas.map((p) => ({ id: p.id, nombre: p.nombre, empresa: p.empresa }))} productos={productos} personaInicial={personaInicial}
             fechaInicial={paraInputFecha(new Date(ahora.getTime() + 2 * 864e5))} precio={tiene(a, "precio:fijar")} abierta />
         )}
 

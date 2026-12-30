@@ -1,10 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { llamar } from "@/lib/crm/llamar";
 import type { Categoria, Plantilla } from "@/lib/crm/mensajes";
 import { rellenar } from "@/lib/crm/plantilla-texto";
+import { useRefrescar } from "@/lib/crm/refresco";
 import { useAccion } from "@/lib/crm/use-accion";
 import { Campo } from "../campo";
 
@@ -20,7 +20,7 @@ export function EscribirCorreo({ persona, oportunidadId, plantillas, vendedor, r
   respuesta: Respuesta | null;
   alTerminar: () => void;
 }) {
-  const router = useRouter();
+  const refrescar = useRefrescar();
   const tipos: { valor: Categoria; etiqueta: string }[] = [
     ...(persona.bajaComercial ? [] : [{ valor: "comercial" as const, etiqueta: "Venta" }]),
     ...(persona.bajaServicio ? [] : [{ valor: "servicio" as const, etiqueta: "Servicio" }]),
@@ -62,7 +62,7 @@ export function EscribirCorreo({ persona, oportunidadId, plantillas, vendedor, r
       categoria,
     }, { clave: crypto.randomUUID() }), { refrescar: false });
     // Con éxito o con fallo el intento queda en el historial: se refresca igual.
-    router.refresh();
+    refrescar();
     if (r) alTerminar();
   }
 

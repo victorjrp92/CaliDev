@@ -1,7 +1,7 @@
 ---
 titulo: Política de privacidad y tratamiento de datos personales
 descripcion: Qué datos personales tratamos en CaliDev, para qué, con quién los compartimos y cómo ejercer tus derechos.
-vigencia: 30 de septiembre de 2026
+vigencia: 28 de diciembre de 2026
 ---
 
 ## 1. Quién es el responsable
@@ -55,7 +55,9 @@ En el sitio público usamos una sola cookie, `NEXT_LOCALE`, que recuerda el idio
 
 No usamos Google Analytics, píxeles publicitarios de Meta u otras redes, ni cookies de terceros con fines de publicidad o de perfilamiento. Las fuentes tipográficas se sirven desde nuestro propio dominio. Las áreas privadas del sitio, que solo usa nuestro equipo, usan cookies de sesión para iniciar sesión.
 
-Como no hacemos seguimiento entre sitios, no hay nada que desactivar con la señal «Do Not Track» o con Global Privacy Control: el sitio se comporta igual con o sin ellas.
+Para saber qué partes del sitio sirven y cuáles estorban, llevamos una medición propia: qué páginas y secciones se ven y por cuánto tiempo, desde dónde se llega, el tipo de dispositivo, el idioma, el país y si se reservó una llamada. No guarda nada en tu dispositivo, no registra lo que escribes y no se comparte con redes publicitarias. Para reconocer que dos páginas las vio la misma visita calculamos un código a partir de tu dirección IP, tu navegador y una clave que cambia cada día; la dirección IP no se guarda con la medición y la clave se borra al día siguiente, de modo que el código no permite reconocerte otro día.
+
+Si tu navegador envía la señal «Do Not Track» o Global Privacy Control, tu visita no se mide. El sitio funciona igual.
 
 ## 6. Con quién compartimos tus datos
 

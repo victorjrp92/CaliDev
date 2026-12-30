@@ -70,7 +70,7 @@ No necesita Claude. La IA de apoyo (borradores, resumen del hilo, clasificar res
 - Plan B: el número solo en la API, y el vendedor contesta desde el CRM en el teléfono (el CRM ya funciona a 390 px).
 
 **Reglas de Meta que mandan sobre el diseño:**
-- **Ventana de 24 h:** dentro de las 24 h desde el último mensaje del cliente se escribe libre y no cuesta.
+- **Ventana de 24 h:** dentro de las 24 h desde el último mensaje del cliente se escribe libre. Desde el 1-oct-2026 Meta también cobra estos mensajes, con 1.000 gratis al mes por número ([precios](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)).
 - **Fuera de la ventana:** solo plantillas aprobadas por Meta. Se cobra por mensaje entregado: en Colombia, marketing ronda USD 0,0125 y utilidad USD 0,0008, según tarifas de terceros de oct-2026. **Confirmar en el panel de Meta.**
 - La UI lo muestra: «Ventana abierta 18 h» → texto libre; «Ventana cerrada» → elegir plantilla.
 - **Primer contacto a un lead frío por WhatsApp: no en fase 1.** Sin consentimiento previo baja la calidad del número y Meta lo puede restringir. En fase 1, WhatsApp es para quien ya dio su número o escribió primero; el frío va por correo (fase 2).
@@ -226,7 +226,7 @@ Victor pidió agentes que recuerden a quien no usa la app, manden novedades y ar
 
 | Qué | Costo |
 |---|---|
-| WhatsApp: respuestas dentro de 24 h | Gratis |
+| WhatsApp: respuestas dentro de 24 h | 1.000 gratis al mes por número; de ahí en adelante, la tarifa de Meta (desde el 1-oct-2026) |
 | WhatsApp: plantillas de seguimiento | ~USD 0,0125 c/u (marketing) o ~USD 0,0008 (utilidad), Colombia |
 | Proveedor para la coexistencia, si hace falta | Por confirmar |
 | Resend envío + recepción | Por confirmar contra el plan actual |
@@ -246,5 +246,7 @@ Victor pidió agentes que recuerden a quien no usa la app, manden novedades y ar
 - **P5b.** La regla de comisión la acuerda Victor con el vendedor; el CRM deja la pantalla lista (Ajustes → Comisiones).
 
 ## 11. Fuera de esta fase
+
+> **Actualizado 28-dic-2026:** la prospección, el correo en frío, el reparto automático entre varios vendedores, el registro de llamadas y la bandeja de WhatsApp e Instagram se construyeron después. Mandan sobre este documento: [spec-ventas-agentico.md](spec-ventas-agentico.md). Las comisiones quedaron en 40/20/15 sobre el arranque más el premio del 10 % de mensualidades.
 
 Prospección, correo en frío, secuencias automáticas, aprendizaje por resultados (fase 2), llamadas desde el CRM, varios vendedores con reparto automático de leads, liquidación fiscal de comisiones (retenciones, cuenta de cobro): el CRM calcula y registra, el pago y su soporte siguen por fuera.

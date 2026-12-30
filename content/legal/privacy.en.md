@@ -1,7 +1,7 @@
 ---
 titulo: Privacy policy
 descripcion: What personal data CaliDev processes, why, who we share it with and how to exercise your rights.
-vigencia: September 30, 2026
+vigencia: December 28, 2026
 ---
 
 ## 1. Who is responsible
@@ -57,7 +57,9 @@ On the public site we use a single cookie, `NEXT_LOCALE`, which remembers the la
 
 We do not use Google Analytics, advertising pixels from Meta or other networks, or third-party cookies for advertising or profiling. Fonts are served from our own domain. The private areas of the site, used only by our team, use session cookies to sign in.
 
-Because we do not track you across sites, there is nothing to switch off with a "Do Not Track" or Global Privacy Control signal: the site behaves the same with or without them.
+To learn which parts of the site help and which get in the way, we run our own measurement: which pages and sections are viewed and for how long, where visits come from, the type of device, the language, the country and whether a call was booked. It stores nothing on your device, does not record what you type and is not shared with advertising networks. To recognize that two pages were viewed in the same visit, we compute a code from your IP address, your browser and a key that changes every day; the IP address is not stored with the measurement and the key is deleted the next day, so the code cannot be used to recognize you on another day.
+
+If your browser sends a "Do Not Track" or Global Privacy Control signal, your visit is not measured. The site works the same.
 
 ## 6. Who we share your data with
 

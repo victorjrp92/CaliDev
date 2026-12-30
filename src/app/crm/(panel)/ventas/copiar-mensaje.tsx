@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 /** Copia el mensaje sugerido para pegarlo en WhatsApp o en el correo. */
-export function CopiarMensaje({ texto }: { texto: string }) {
+export function CopiarMensaje({ texto, clase = "boton w-fit" }: { texto: string; clase?: string }) {
   const [estado, setEstado] = useState<"listo" | "copiado" | "fallo">("listo");
   async function copiar() {
     try {
@@ -15,7 +15,7 @@ export function CopiarMensaje({ texto }: { texto: string }) {
     setTimeout(() => setEstado("listo"), 2000);
   }
   return (
-    <button type="button" onClick={copiar} className="boton w-fit" aria-live="polite">
+    <button type="button" onClick={copiar} className={clase} aria-live="polite">
       {estado === "copiado" ? "Copiado" : estado === "fallo" ? "No se pudo copiar: selecciónalo a mano" : "Copiar mensaje"}
     </button>
   );

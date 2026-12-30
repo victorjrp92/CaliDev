@@ -1,6 +1,7 @@
 import { sql } from "@/lib/db";
 import { type Actor, ErrorCrm } from "./actor";
 import { auditar } from "./auditoria";
+import { productoPorNombre } from "./catalogo";
 import { type Etapa, ETAPAS_ABIERTAS, esEtapa, estaAbierta, normalizarEtapa, problemaDeCambio } from "./etapas";
 import { exigir, puede } from "./guardia";
 import { esOrigen, type MotivoPerdida, normalizarOrigen, type Origen, ORIGENES, textoMotivoPerdida } from "./listas-venta";
@@ -97,6 +98,8 @@ export function fechaPaso(v: string | null | undefined): string | null {
 
 export type NuevaOportunidad = {
   titulo: string;
+  /** Nombre en el catálogo. Sin él, el precio de lista que se cotiza es el de ServiNomic. */
+  producto?: string | null;
   personaId?: number | null;
   empresaId?: number | null;
   etapa?: string;
@@ -123,6 +126,15 @@ function origenDe(v: string | null | undefined): { origen: Origen | null; detall
 const motivoDe = (a: string, clave: string | null | undefined, detalle: string | null | undefined) =>
   a === "perdido" ? { clave: clave as MotivoPerdida, texto: textoMotivoPerdida(clave as MotivoPerdida, detalle) } : { clave: null, texto: null };
 
+/** Sin arranque escrito, la comisión del vendedor nacería en $0 y nadie se enteraría. Un 0 escrito sí vale: hay ventas sin arranque. */
+async function exigirArranque(arranque: unknown, responsableId: number | null | undefined) {
+  if ((arranque !== null && arranque !== undefined && arranque !== "") || !responsableId) return;
+  const r = await sql<{ rol: string }>`SELECT rol FROM crm_usuarios WHERE id = ${responsableId}`;
+  if (r.rows[0]?.rol === "vendedor") {
+    throw new ErrorCrm(400, "falta_arranque", "Falta el arranque pactado, de ahí sale la comisión. Ponlo en «Descuento» (0 % es el precio de lista); si el producto no tiene precio, lo escribe Victor o Karen en «Editar».", "valor_arranque");
+  }
+}
+
 export async function crearOportunidad(actor: Actor | null, d: NuevaOportunidad): Promise<Oportunidad> {
   const titulo = d.titulo?.trim();
   if (!titulo) throw new ErrorCrm(400, "campo_requerido", "La oportunidad necesita un título (p. ej. «ServiNomic para Limpia Express»).", "titulo");
@@ -131,15 +143,18 @@ export async function crearOportunidad(actor: Actor | null, d: NuevaOportunidad)
   const problema = problemaDeCambio({ a: etapa, proximoPaso: d.proximoPaso, proximoPasoAt: at, motivoPerdidaClave: d.motivoPerdidaClave, motivoPerdida: d.motivoPerdida });
   if (problema) throw new ErrorCrm(400, "regla_etapa", problema.mensaje, problema.campo);
   if (etapa === "ganado" && actor) exigir(actor, "oportunidad:ganar");
+  if (etapa === "ganado") await exigirArranque(d.valorArranque, d.responsableId);
   const moneda = (d.moneda ?? "COP").toUpperCase();
   if (!["COP", "EUR", "USD"].includes(moneda)) throw new ErrorCrm(400, "campo_invalido", "Moneda: COP, EUR o USD.", "moneda");
   const motivo = motivoDe(etapa, d.motivoPerdidaClave, d.motivoPerdida);
   const o = origenDe(d.origen);
+  const producto = d.producto ? await productoPorNombre(d.producto) : null;
+  if (d.producto && !producto) throw new ErrorCrm(400, "sin_producto", `«${d.producto}» no está en el catálogo: créalo en Productos.`, "producto");
 
   const r = await sql<{ id: number }>`
-    INSERT INTO crm_oportunidades (titulo, persona_id, empresa_id, etapa, valor_arranque, valor_mensual, moneda,
+    INSERT INTO crm_oportunidades (producto_id, titulo, persona_id, empresa_id, etapa, valor_arranque, valor_mensual, moneda,
       responsable_id, proximo_paso, proximo_paso_at, motivo_perdida, motivo_perdida_clave, origen, origen_detalle, clave_legado)
-    VALUES (${titulo}, ${d.personaId ?? null}, ${d.empresaId ?? null}, ${etapa}, ${monto(d.valorArranque, "valor_arranque")},
+    VALUES (${producto?.id ?? null}, ${titulo}, ${d.personaId ?? null}, ${d.empresaId ?? null}, ${etapa}, ${monto(d.valorArranque, "valor_arranque")},
       ${monto(d.valorMensual, "valor_mensual")}, ${moneda}, ${d.responsableId ?? null}, ${d.proximoPaso?.trim() || null}, ${at},
       ${motivo.texto}, ${motivo.clave}, ${o.origen}, ${o.detalle}, ${d.claveLegado ?? null})
     ON CONFLICT (clave_legado) DO NOTHING
@@ -182,6 +197,7 @@ export async function moverEtapa(actor: Actor | null, id: number, m: Movimiento)
   if (problema) throw new ErrorCrm(400, "regla_etapa", problema.mensaje, problema.campo);
   const motivo = motivoDe(a, m.motivoPerdidaClave, m.motivoPerdida);
   if (a === "ganado" && actor) exigir(actor, "oportunidad:ganar");
+  if (a === "ganado" && antes.etapa !== "ganado") await exigirArranque(antes.valor_arranque, antes.responsable_id);
   if (a === antes.etapa && paso === antes.proximo_paso && at === iso(antes.proximo_paso_at)) return antes;
 
   const r = await sql`

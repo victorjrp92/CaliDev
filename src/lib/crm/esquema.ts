@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto";
 import { sql } from "@/lib/db";
+import { bandeja } from "./esquema-bandeja";
+import { correoFrio, prospeccion } from "./esquema-prospeccion";
+import { medicionWeb } from "./esquema-web";
 import { TEXTOS_FLUJO } from "./flujos-textos";
 import { adivinarMotivoPerdida, normalizarOrigen, ORIGENES } from "./listas-venta";
 
@@ -36,7 +39,7 @@ export function asegurarEsquema() {
  * tenga que acordarse de subir un número.
  */
 function versionEsquema(): string {
-  const fuente = [crear, migrarEtapas, finanzas, proyectos, acuerdos, comisiones, mensajes, listasVenta, flujos]
+  const fuente = [crear, migrarEtapas, finanzas, proyectos, acuerdos, comisiones, mensajes, listasVenta, flujos, prospeccion, correoFrio, medicionWeb, bandeja]
     .map((f) => f.toString())
     .join("\n");
   return createHash("sha256").update(fuente).update(JSON.stringify(TEXTOS_FLUJO)).digest("hex").slice(0, 16);
@@ -367,6 +370,9 @@ async function crear() {
   await mensajes();
   await listasVenta();
   await flujos();
+  await prospeccion();
+  await medicionWeb();
+  await bandeja();
 }
 
 /**
@@ -768,6 +774,67 @@ async function comisiones() {
   await sql`CREATE INDEX IF NOT EXISTS crm_comisiones_vendedor ON crm_comisiones (vendedor_id, estado)`;
   await sql`ALTER TABLE crm_gastos ADD COLUMN IF NOT EXISTS comision_id INT REFERENCES crm_comisiones(id)`;
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS crm_gastos_comision ON crm_gastos (comision_id) WHERE comision_id IS NOT NULL`;
+
+  // Tramos por número de venta y premio de las mensualidades (28-dic-2026, spec-ventas-agentico §1.5).
+  await sql`ALTER TABLE crm_comision_reglas ADD COLUMN IF NOT EXISTS tramos JSONB`;
+  await sql`ALTER TABLE crm_comision_reglas ADD COLUMN IF NOT EXISTS meta_cop NUMERIC(14,2) CHECK (meta_cop > 0)`;
+  await sql`ALTER TABLE crm_comision_reglas ADD COLUMN IF NOT EXISTS pct_premio NUMERIC(5,2) CHECK (pct_premio > 0 AND pct_premio <= 100)`;
+  await sql`ALTER TABLE crm_comisiones ADD COLUMN IF NOT EXISTS numero INT CHECK (numero > 0)`;
+  await sql`
+    UPDATE crm_comisiones k SET numero = x.n
+    FROM (SELECT id, row_number() OVER (PARTITION BY vendedor_id ORDER BY pactada_at, id) AS n FROM crm_comisiones WHERE estado <> 'anulada') x
+    WHERE k.id = x.id AND k.numero IS NULL`;
+  // El número de venta decide el %: dos cierres a la vez no pueden compartirlo.
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS crm_comisiones_numero ON crm_comisiones (vendedor_id, numero) WHERE estado <> 'anulada'`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_comision_metas (
+      vendedor_id INT PRIMARY KEY REFERENCES crm_usuarios(id),
+      meta_cop NUMERIC(14,2) NOT NULL CHECK (meta_cop > 0),
+      pct NUMERIC(5,2) NOT NULL CHECK (pct > 0 AND pct <= 100),
+      cobro_id INT NOT NULL REFERENCES crm_cobros(id),
+      alcanzada_at TIMESTAMPTZ NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS crm_comision_premios (
+      id SERIAL PRIMARY KEY,
+      vendedor_id INT NOT NULL REFERENCES crm_usuarios(id),
+      cobro_id INT NOT NULL UNIQUE REFERENCES crm_cobros(id),
+      empresa_id INT REFERENCES crm_empresas(id),
+      base_cop NUMERIC(14,2) NOT NULL,
+      pct NUMERIC(5,2) NOT NULL,
+      valor_cop NUMERIC(14,2) NOT NULL CHECK (valor_cop >= 0),
+      estado TEXT NOT NULL DEFAULT 'por_pagar' CHECK (estado IN ('por_pagar', 'pagada', 'no_aplica')),
+      gasto_id INT REFERENCES crm_gastos(id),
+      pagada_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT crm_premio_pagado CHECK ((estado = 'pagada') = (pagada_at IS NOT NULL AND gasto_id IS NOT NULL))
+    )`;
+  await sql`CREATE INDEX IF NOT EXISTS crm_comision_premios_vendedor ON crm_comision_premios (vendedor_id, estado)`;
+  // De qué vendedor es cada pago: el de la venta que originó la suscripción. Sin
+  // ese enlace, el de la última venta a esa empresa; pero las mensualidades que
+  // ya existían antes de esa venta no son suyas.
+  await sql`
+    CREATE OR REPLACE VIEW crm_cobros_vendedor AS
+    SELECT DISTINCT ON (c.id) c.id AS cobro_id, k.vendedor_id, c.empresa_id, c.concepto, c.pagado_at, c.valor * c.tasa_cop AS cop
+    FROM crm_cobros c
+    LEFT JOIN crm_suscripciones s ON s.id = c.suscripcion_id
+    JOIN crm_comisiones k ON k.estado <> 'anulada'
+    JOIN crm_oportunidades o ON o.id = k.oportunidad_id
+    LEFT JOIN crm_personas p ON p.id = o.persona_id
+    WHERE c.estado = 'pagado' AND (
+      s.oportunidad_id = o.id
+      OR (s.oportunidad_id IS NULL AND c.empresa_id = COALESCE(o.empresa_id, p.empresa_id) AND c.created_at >= o.created_at
+        AND (c.concepto IN ('arranque', 'cuota')
+          OR NOT EXISTS (SELECT 1 FROM crm_suscripciones v WHERE v.empresa_id = c.empresa_id AND v.created_at < o.created_at)))
+    )
+    ORDER BY c.id, o.created_at DESC, o.id DESC`;
+  // La vista respeta los permisos de quien la consulta (Postgres 15 en adelante).
+  await sql`DO $$ BEGIN
+    IF current_setting('server_version_num')::int >= 150000 THEN
+      ALTER VIEW crm_cobros_vendedor SET (security_invoker = true);
+    END IF;
+  END $$`;
 }
 
 /**

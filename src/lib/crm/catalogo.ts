@@ -85,6 +85,12 @@ export async function productoPorNombre(n: string): Promise<{ id: number } | nul
   return r.rows[0] ?? null;
 }
 
+/** Solo los nombres, para elegir qué se vende: los precios piden `finanzas:leer` y el vendedor no lo tiene. */
+export async function nombresDeProductos(): Promise<string[]> {
+  const r = await sql<{ nombre: string }>`SELECT nombre FROM crm_productos WHERE activo ORDER BY nombre <> 'ServiNomic', nombre`;
+  return r.rows.map((p) => p.nombre);
+}
+
 /** El precio vigente de un concepto, o null si el producto no lo publica. */
 export async function precioVigente(productoId: number, c: ConceptoPrecio): Promise<Precio | null> {
   const r = await sql<Precio>`SELECT * FROM crm_precios WHERE producto_id = ${productoId} AND concepto = ${c} AND vigente_hasta IS NULL`;

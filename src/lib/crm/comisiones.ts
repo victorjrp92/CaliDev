@@ -5,6 +5,7 @@ import { auditar } from "./auditoria";
 import { dia, type Moneda, monto } from "./dinero";
 import { exigir, puede } from "./guardia";
 import { METODOS_PAGO } from "./categorias-finanzas";
+import { premiosAlDia } from "./premios";
 import { copPor, tasasDelDia } from "./tasas";
 
 /**
@@ -25,9 +26,16 @@ import { copPor, tasasDelDia } from "./tasas";
  * la misma empresa creado después de abrir la oportunidad (las mensualidades
  * de un cliente viejo no liberan la comisión de una venta nueva). La empresa es
  * la de la oportunidad o, si no tiene (las del backfill), la de su persona.
+ *
+ * Tramos (28-dic-2026, spec-ventas-agentico §1.5): el % del arranque depende
+ * del número de venta del vendedor (`numero`, el primero libre entre sus ventas
+ * no anuladas) y queda fijo al ganar. El premio de las mensualidades: `premios.ts`.
  */
 export const ESTADOS_COMISION = ["pactada", "por_pagar", "pagada", "anulada"] as const;
 export type EstadoComision = (typeof ESTADOS_COMISION)[number];
+
+/** % del arranque hasta la venta N.º `hasta`; el último tramo es abierto (`hasta: null`). */
+export type Tramo = { hasta: number | null; pct: number };
 
 export type Regla = {
   id: number;
@@ -37,6 +45,9 @@ export type Regla = {
   pct_mensual: string;
   fijo_mensual_cop: string;
   meses_mensual: number;
+  tramos: Tramo[] | null;
+  meta_cop: string | null;
+  pct_premio: string | null;
   vigente_desde: string;
   notas: string | null;
   creado_por: number | null;
@@ -63,6 +74,7 @@ export type Comision = {
   base_mensual_cop: string;
   regla_id: number | null;
   regla: ReglaAplicada;
+  numero: number | null;
   valor_cop: string;
   estado: EstadoComision;
   cobro_id: number | null;
@@ -94,8 +106,22 @@ export async function reglaVigente(vendedorId: number, d: string): Promise<Regla
   return r.rows[0] ?? null;
 }
 
-const aplicada = (g: Regla | null): ReglaAplicada =>
-  g ? { pct_arranque: Number(g.pct_arranque), pct_mensual: Number(g.pct_mensual), fijo_mensual_cop: Number(g.fijo_mensual_cop), meses_mensual: Number(g.meses_mensual) } : REGLA_CERO;
+/** El % del arranque de la venta N.º `numero` con esta regla. */
+export function pctDeVenta(g: Regla | null, numero: number): number {
+  if (!g) return 0;
+  return g.tramos?.find((t) => t.hasta === null || numero <= t.hasta)?.pct ?? Number(g.pct_arranque);
+}
+
+/** El número que tomaría la próxima venta: el primero libre (una anulada suelta el suyo). */
+export async function siguienteVenta(vendedorId: number): Promise<number> {
+  const r = await sql<{ n: number }>`
+    WITH mias AS (SELECT numero FROM crm_comisiones WHERE vendedor_id = ${vendedorId} AND estado <> 'anulada')
+    SELECT min(n)::int AS n FROM generate_series(1, (SELECT count(*) FROM mias) + 1) n WHERE n NOT IN (SELECT numero FROM mias)`;
+  return r.rows[0].n;
+}
+
+const aplicada = (g: Regla | null, numero: number): ReglaAplicada =>
+  g ? { pct_arranque: pctDeVenta(g, numero), pct_mensual: Number(g.pct_mensual), fijo_mensual_cop: Number(g.fijo_mensual_cop), meses_mensual: Number(g.meses_mensual) } : REGLA_CERO;
 
 /** Dueño: todas. Vendedor: la general y las suyas (las ve, no las cambia). */
 export async function listarReglas(actor: Actor): Promise<Regla[]> {
@@ -115,6 +141,21 @@ function pct(v: unknown, campo: string): number {
   return n;
 }
 
+function tramos(v: unknown): Tramo[] | null {
+  if (v == null || v === "") return null;
+  const mal = () => new ErrorCrm(400, "campo_invalido", "tramos: una lista de { hasta, pct } en orden, con el último sin tope (hasta: null).", "tramos");
+  if (!Array.isArray(v) || v.length < 1 || v.length > 10) throw mal();
+  let previo = 0;
+  return v.map((t, i) => {
+    const ultimo = i === v.length - 1;
+    const hasta = t?.hasta ?? null;
+    if (ultimo ? hasta !== null : !Number.isInteger(hasta) || hasta <= previo) throw mal();
+    previo = hasta ?? previo;
+    if (t?.pct == null || t.pct === "") throw mal();
+    return { hasta, pct: pct(t.pct, "tramos") };
+  });
+}
+
 /** Una regla nunca se edita: se crea otra con su fecha de vigencia. */
 export async function crearRegla(actor: Actor, d: Record<string, unknown>, ahora = new Date()): Promise<Regla> {
   exigir(actor, "comisiones:configurar");
@@ -127,10 +168,14 @@ export async function crearRegla(actor: Actor, d: Record<string, unknown>, ahora
   if (!Number.isInteger(meses) || meses < 0 || meses > 36) throw new ErrorCrm(400, "campo_invalido", "meses_mensual: un entero de 0 a 36.", "meses_mensual");
   const desde = dia(d.vigente_desde, "vigente_desde") ?? diaColombia(null, ahora).dia;
   const notas = typeof d.notas === "string" && d.notas.trim() ? d.notas.trim().slice(0, 500) : null;
+  const tr = tramos(d.tramos);
+  const meta = monto(d.meta_cop || null, "meta_cop", { positivo: true });
+  const premio = pct(d.pct_premio || 0, "pct_premio") || null;
+  if ((meta === null) !== (premio === null)) throw new ErrorCrm(400, "campo_invalido", "La meta y el % del premio van juntos.", meta === null ? "meta_cop" : "pct_premio");
   const r = await sql<{ id: number }>`
-    INSERT INTO crm_comision_reglas (vendedor_id, pct_arranque, pct_mensual, fijo_mensual_cop, meses_mensual, vigente_desde, notas, creado_por)
-    VALUES (${vendedorId}, ${pct(d.pct_arranque, "pct_arranque")}, ${pct(d.pct_mensual, "pct_mensual")},
-      ${monto(d.fijo_mensual_cop ?? 0, "fijo_mensual_cop") ?? 0}, ${meses}, ${desde}, ${notas}, ${actor.usuario.id})
+    INSERT INTO crm_comision_reglas (vendedor_id, pct_arranque, pct_mensual, fijo_mensual_cop, meses_mensual, tramos, meta_cop, pct_premio, vigente_desde, notas, creado_por)
+    VALUES (${vendedorId}, ${tr ? tr[0].pct : pct(d.pct_arranque, "pct_arranque")}, ${pct(d.pct_mensual, "pct_mensual")},
+      ${monto(d.fijo_mensual_cop ?? 0, "fijo_mensual_cop") ?? 0}, ${meses}, ${tr && JSON.stringify(tr)}, ${meta}, ${premio}, ${desde}, ${notas}, ${actor.usuario.id})
     RETURNING id`;
   const g = (await sql<Regla>`
     SELECT g.*, g.vigente_desde::text AS vigente_desde, u.nombre AS vendedor FROM crm_comision_reglas g
@@ -144,7 +189,7 @@ export async function crearRegla(actor: Actor, d: Record<string, unknown>, ahora
 async function filas(where: { id?: number; vendedorId?: number | null; estado?: string | null; oportunidadId?: number }): Promise<Comision[]> {
   const r = await sql<Comision>`
     SELECT k.id, k.vendedor_id, u.nombre AS vendedor, k.oportunidad_id, o.titulo AS oportunidad, k.empresa_id, e.nombre AS empresa,
-      k.moneda, k.valor_arranque, k.valor_mensual, k.tasa_cop, k.base_arranque_cop, k.base_mensual_cop, k.regla_id, k.regla,
+      k.moneda, k.valor_arranque, k.valor_mensual, k.tasa_cop, k.base_arranque_cop, k.base_mensual_cop, k.regla_id, k.regla, k.numero,
       k.valor_cop, k.estado, k.cobro_id, c.pagado_at AS primer_pago_at, k.por_pagar_at, k.pagada_at, g.id AS gasto_id,
       k.anulada_motivo, k.pactada_at
     FROM crm_comisiones k JOIN crm_usuarios u ON u.id = k.vendedor_id JOIN crm_oportunidades o ON o.id = k.oportunidad_id
@@ -214,6 +259,11 @@ export async function liberarSinFallar(f: { empresaId?: number | null }): Promis
   } catch (e) {
     console.error("CRM: no se liberaron las comisiones", f, e);
   }
+  try {
+    await premiosAlDia();
+  } catch (e) {
+    console.error("CRM: no se calcularon los premios", f, e);
+  }
 }
 
 /**
@@ -230,30 +280,39 @@ export async function pactarComision(actor: Actor | null, oportunidadId: number,
   const hoy = diaColombia(null, ahora).dia;
   const tasa = o.moneda === "COP" ? 1 : copPor(o.moneda, await tasasDelDia(hoy, {}, ahora));
   const g = await reglaVigente(o.responsable_id, hoy);
-  const regla = aplicada(g);
   const arr = Number(o.valor_arranque ?? 0);
   const men = Number(o.valor_mensual ?? 0);
   const baseArr = r2(arr * tasa);
   const baseMen = r2(men * tasa);
-  const valor = calcularComision(regla, baseArr, baseMen);
-  const r = await sql<{ id: number }>`
-    INSERT INTO crm_comisiones (vendedor_id, oportunidad_id, empresa_id, moneda, valor_arranque, valor_mensual, tasa_cop,
-      base_arranque_cop, base_mensual_cop, regla_id, regla, valor_cop)
-    VALUES (${o.responsable_id}, ${oportunidadId}, ${o.empresa_id}, ${o.moneda}, ${arr}, ${men}, ${tasa}, ${baseArr}, ${baseMen},
-      ${g?.id ?? null}, ${JSON.stringify(regla)}, ${valor})
-    ON CONFLICT (oportunidad_id) DO UPDATE SET vendedor_id = EXCLUDED.vendedor_id, empresa_id = EXCLUDED.empresa_id,
-      moneda = EXCLUDED.moneda, valor_arranque = EXCLUDED.valor_arranque, valor_mensual = EXCLUDED.valor_mensual,
-      tasa_cop = EXCLUDED.tasa_cop, base_arranque_cop = EXCLUDED.base_arranque_cop, base_mensual_cop = EXCLUDED.base_mensual_cop,
-      regla_id = EXCLUDED.regla_id, regla = EXCLUDED.regla, valor_cop = EXCLUDED.valor_cop, estado = 'pactada',
-      anulada_motivo = NULL, pactada_at = NOW(), updated_at = NOW()
-    WHERE crm_comisiones.estado = 'anulada'
-    RETURNING id`;
-  if (r.rows[0]) {
-    await auditar(actor, "pactar", "comision", r.rows[0].id, null, { oportunidad_id: oportunidadId, valor_cop: valor, regla_id: g?.id ?? null, regla });
-    // Si el primer pago entró antes de marcarla ganada, queda por pagar ya.
-    await liberarComisiones({ oportunidadId });
+  // Dos ventas ganadas a la vez leen el mismo número: el índice único frena a
+  // la segunda, que vuelve a intentar con el siguiente.
+  for (let intento = 1; ; intento++) {
+    const numero = await siguienteVenta(o.responsable_id);
+    const regla = aplicada(g, numero);
+    const valor = calcularComision(regla, baseArr, baseMen);
+    try {
+      const r = await sql<{ id: number }>`
+        INSERT INTO crm_comisiones (vendedor_id, oportunidad_id, empresa_id, moneda, valor_arranque, valor_mensual, tasa_cop,
+          base_arranque_cop, base_mensual_cop, regla_id, regla, numero, valor_cop)
+        VALUES (${o.responsable_id}, ${oportunidadId}, ${o.empresa_id}, ${o.moneda}, ${arr}, ${men}, ${tasa}, ${baseArr}, ${baseMen},
+          ${g?.id ?? null}, ${JSON.stringify(regla)}, ${numero}, ${valor})
+        ON CONFLICT (oportunidad_id) DO UPDATE SET vendedor_id = EXCLUDED.vendedor_id, empresa_id = EXCLUDED.empresa_id,
+          moneda = EXCLUDED.moneda, valor_arranque = EXCLUDED.valor_arranque, valor_mensual = EXCLUDED.valor_mensual,
+          tasa_cop = EXCLUDED.tasa_cop, base_arranque_cop = EXCLUDED.base_arranque_cop, base_mensual_cop = EXCLUDED.base_mensual_cop,
+          regla_id = EXCLUDED.regla_id, regla = EXCLUDED.regla, numero = EXCLUDED.numero, valor_cop = EXCLUDED.valor_cop, estado = 'pactada',
+          anulada_motivo = NULL, pactada_at = NOW(), updated_at = NOW()
+        WHERE crm_comisiones.estado = 'anulada'
+        RETURNING id`;
+      if (r.rows[0]) {
+        await auditar(actor, "pactar", "comision", r.rows[0].id, null, { oportunidad_id: oportunidadId, numero, valor_cop: valor, regla_id: g?.id ?? null, regla });
+        // Si el primer pago entró antes de marcarla ganada, queda por pagar ya.
+        await liberarComisiones({ oportunidadId });
+      }
+      return (await filas({ oportunidadId }))[0] ?? null;
+    } catch (e) {
+      if ((e as { code?: string }).code !== "23505" || intento === 5) throw e;
+    }
   }
-  return (await filas({ oportunidadId }))[0] ?? null;
 }
 
 /** La venta salió de «ganado» antes del primer pago: la comisión pactada se anula. Una ya liberada no se toca. */
@@ -323,9 +382,10 @@ export async function pagarComision(actor: Actor, id: number, d: { fecha?: unkno
 
 /**
  * Para el cron diario: pacta las que faltan (si la tasa falló al ganar) y
- * libera las que ya tienen su primer pago (si el gancho del pago falló).
+ * libera las que ya tienen su primer pago (si el gancho del pago falló), y
+ * pone al día los premios de las mensualidades.
  */
-export async function ponerComisionesAlDia(ahora = new Date()): Promise<{ pactadas: number; liberadas: number; errores: number }> {
+export async function ponerComisionesAlDia(ahora = new Date()): Promise<{ pactadas: number; liberadas: number; premios: number; errores: number }> {
   const faltan = await sql<{ id: number }>`
     SELECT o.id FROM crm_oportunidades o JOIN crm_usuarios u ON u.id = o.responsable_id
     WHERE o.etapa = 'ganado' AND u.rol = 'vendedor' AND NOT EXISTS (SELECT 1 FROM crm_comisiones k WHERE k.oportunidad_id = o.id)`;
@@ -340,5 +400,6 @@ export async function ponerComisionesAlDia(ahora = new Date()): Promise<{ pactad
     }
   }
   const liberadas = (await liberarComisiones()).length;
-  return { pactadas, liberadas, errores };
+  const premios = await premiosAlDia(ahora);
+  return { pactadas, liberadas, premios, errores };
 }

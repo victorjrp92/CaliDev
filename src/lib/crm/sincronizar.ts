@@ -137,11 +137,16 @@ async function deContactos(actor: Actor | null, r: Resumen) {
 }
 
 async function deInstagram(actor: Actor | null, r: Resumen) {
-  const filas = await existe("social_personas", () =>
+  const conAgente = await existe("social_personas", () =>
     sql<{ igsid: string; usuario: string | null }>`
       SELECT s.igsid, s.usuario FROM social_personas s
       WHERE NOT EXISTS (SELECT 1 FROM crm_personas_ref x WHERE x.tabla = 'social_personas' AND x.ref_id = s.igsid)`);
-  for (const s of filas) {
+  // Quien escribe sin haber comentado antes solo está en social_conversaciones.
+  const sueltas = await existe("social_conversaciones", () =>
+    sql<{ igsid: string; usuario: string | null }>`
+      SELECT c.igsid, c.usuario FROM social_conversaciones c
+      WHERE NOT EXISTS (SELECT 1 FROM crm_personas_ref x WHERE x.tabla = 'social_personas' AND x.ref_id = c.igsid)`);
+  for (const s of new Map([...sueltas, ...conAgente].map((x) => [x.igsid, x])).values()) {
     try {
       await asegurarPersona(actor, { tabla: "social_personas", id: s.igsid },
         { nombre: s.usuario ? `@${s.usuario}` : `IG ${s.igsid.slice(-6)}`, igsid: s.igsid, usuario_ig: s.usuario, origen: "Instagram" }, r);

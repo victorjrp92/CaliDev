@@ -72,10 +72,11 @@ async function llamar(nombre: string, argumentos: unknown) {
   return JSON.parse(msg.result.content[0].text);
 }
 
+/** `cuenta`: cuál usar cuando hay varias conectadas de la misma app; sin ella, Composio usa la predeterminada. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function herramienta(slug: string, argumentos: Record<string, unknown>): Promise<any> {
+export async function herramienta(slug: string, argumentos: Record<string, unknown>, cuenta?: string): Promise<any> {
   const r = await llamar("COMPOSIO_MULTI_EXECUTE_TOOL", {
-    tools: [{ tool_slug: slug, arguments: argumentos }],
+    tools: [{ tool_slug: slug, arguments: argumentos, ...(cuenta && { account: cuenta }) }],
     sync_response_to_workbench: false,
   });
   const res = r.data.results[0];

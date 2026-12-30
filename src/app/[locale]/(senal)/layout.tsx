@@ -3,6 +3,7 @@ import { getMessages } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { Archivo, IBM_Plex_Mono, Instrument_Serif } from 'next/font/google';
 import { routing } from '@/i18n/routing';
+import { Medidor } from '@/components/medidor';
 import { Barra } from '@/components/senal/barra';
 import { Pie } from '@/components/senal/pie';
 import { JsonLd } from '@/components/json-ld';
@@ -94,6 +95,7 @@ export default async function LocaleLayout({
           <div className="flex-1">{children}</div>
           <Pie />
         </NextIntlClientProvider>
+        <Medidor />
       </body>
     </html>
   );

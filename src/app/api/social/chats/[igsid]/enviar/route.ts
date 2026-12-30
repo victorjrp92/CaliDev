@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { mensajesDe } from "@/lib/social/consultas";
-import { guardarMensaje } from "@/lib/social/datos";
 import { enlaceTarjeta, landingPermitida } from "@/lib/social/enlaces";
 import { enviarTarjeta, enviarTexto } from "@/lib/social/instagram";
 import { redactar } from "@/lib/social/redactor";
-import { ventanaAbierta } from "@/lib/social/reglas";
+import { responderChat } from "@/lib/social/responder";
 import { sinSesion } from "@/lib/social/sesion";
 import { TEXTOS_INICIALES } from "@/lib/social/textos";
 import type { Textos } from "@/lib/social/tipos";
@@ -28,32 +27,25 @@ export async function POST(peticion: Request, { params }: { params: Promise<{ ig
     LEFT JOIN social_automatizaciones a ON a.media_id = s.media_id WHERE s.igsid = ${igsid}`;
   const p = rows[0];
 
-  const { mensajes, ultimoDeElla } = await mensajesDe(igsid);
   if (b.borrador === true) {
+    const { mensajes } = await mensajesDe(igsid);
     const ultimo = [...mensajes].reverse().find((m) => !m.nuestro)?.texto ?? "";
     const texto = await redactar(ultimo, "responder su mensaje directo con amabilidad y ayudarle", p?.contexto);
     return NextResponse.json({ borrador: texto });
   }
-  if (!ultimoDeElla || !ventanaAbierta(ultimoDeElla)) {
-    return NextResponse.json({ error: "La ventana de 24 h está cerrada: Instagram no deja escribirle hasta que ella escriba de nuevo." }, { status: 409 });
-  }
   const texto = typeof b.texto === "string" ? b.texto.trim().slice(0, 1000) : "";
   if (!texto && !b.tarjeta) return NextResponse.json({ error: "Mensaje vacío" }, { status: 400 });
+  const landing: string | null = p?.landing_url ?? null;
+  if (b.tarjeta && (!landing || !landingPermitida(landing) || !p?.codigo)) {
+    return NextResponse.json({ error: "Esta persona no tiene una landing asociada para la tarjeta." }, { status: 400 });
+  }
 
-  try {
+  const fallo = await responderChat(igsid, texto || "[tarjeta]", async () => {
     if (texto) await enviarTexto(igsid, texto);
     if (b.tarjeta) {
-      const landing: string | null = p?.landing_url ?? null;
-      if (!landing || !landingPermitida(landing) || !p?.codigo) {
-        return NextResponse.json({ error: "Esta persona no tiene una landing asociada para la tarjeta." }, { status: 400 });
-      }
       const t: Textos = { ...TEXTOS_INICIALES, ...(p.textos ?? {}) };
-      await enviarTarjeta(igsid, { ...t.tarjetaSi, url: enlaceTarjeta(landing, p.codigo, `ig-${p.media_id}`) });
+      await enviarTarjeta(igsid, { ...t.tarjetaSi, url: enlaceTarjeta(landing!, p.codigo, `ig-${p.media_id}`) });
     }
-  } catch (e) {
-    return NextResponse.json({ error: `Instagram rechazó el mensaje: ${(e as Error).message.slice(0, 160)}` }, { status: 502 });
-  }
-  await guardarMensaje({ id: `victor-${Date.now()}`, igsid, texto: texto || "[tarjeta]", nuestro: true, ts: new Date().toISOString(), origen: "victor" });
-  await sql`UPDATE social_mensajes SET estado = 'respondido' WHERE igsid = ${igsid} AND estado = 'revision'`;
-  return NextResponse.json({ ok: true });
+  });
+  return fallo ? NextResponse.json({ error: fallo.error }, { status: fallo.estado }) : NextResponse.json({ ok: true });
 }

@@ -13,18 +13,18 @@ type PersonaCorta = { id: number; nombre: string; empresa: string | null };
  * Oportunidad nueva. Nace en Lead con próximo paso y fecha (sin eso no queda
  * abierta). El precio solo lo ve quien puede fijarlo.
  */
-export function NuevaOportunidad({ personas, personaInicial, fechaInicial, precio, abierta = false }: {
-  personas: PersonaCorta[]; personaInicial?: number | null; fechaInicial: string; precio: boolean; abierta?: boolean;
+export function NuevaOportunidad({ personas, productos, personaInicial, fechaInicial, precio, abierta = false }: {
+  personas: PersonaCorta[]; productos: string[]; personaInicial?: number | null; fechaInicial: string; precio: boolean; abierta?: boolean;
 }) {
   const router = useRouter();
-  const [f, setF] = useState({ titulo: "", persona_id: personaInicial ? String(personaInicial) : "", origen: "", proximo_paso: "", proximo_paso_at: fechaInicial, valor_arranque: "", valor_mensual: "", moneda: "COP" });
+  const [f, setF] = useState({ titulo: "", producto: productos[0], persona_id: personaInicial ? String(personaInicial) : "", origen: "", proximo_paso: "", proximo_paso_at: fechaInicial, valor_arranque: "", valor_mensual: "", moneda: "COP" });
   const [clave] = useState(() => crypto.randomUUID());
   const { enviando, error, correr } = useAccion();
   const pon = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
 
   async function crear(ev: React.FormEvent) {
     ev.preventDefault();
-    const cuerpo: Record<string, unknown> = { titulo: f.titulo, proximo_paso: f.proximo_paso, proximo_paso_at: f.proximo_paso_at };
+    const cuerpo: Record<string, unknown> = { titulo: f.titulo, producto: f.producto, proximo_paso: f.proximo_paso, proximo_paso_at: f.proximo_paso_at };
     if (f.persona_id) cuerpo.persona_id = Number(f.persona_id);
     if (f.origen) cuerpo.origen = f.origen;
     if (precio && f.valor_arranque) cuerpo.valor_arranque = f.valor_arranque;
@@ -40,6 +40,11 @@ export function NuevaOportunidad({ personas, personaInicial, fechaInicial, preci
       <form onSubmit={crear} className="mt-4 grid gap-4 sm:grid-cols-2">
         <Campo etiqueta="Título" className="sm:col-span-2">
           <input required maxLength={200} value={f.titulo} onChange={pon("titulo")} placeholder="ServiNomic para Limpia Express" className="campo" />
+        </Campo>
+        <Campo etiqueta="Producto" className="sm:col-span-2">
+          <select value={f.producto} onChange={pon("producto")} className="campo">
+            {productos.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
         </Campo>
         <Campo etiqueta="Persona" ayuda="¿No está? Créala en Contactos y vuelve.">
           <select value={f.persona_id} onChange={pon("persona_id")} className="campo">

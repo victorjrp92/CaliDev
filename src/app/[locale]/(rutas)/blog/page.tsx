@@ -29,11 +29,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  */
 export default async function BlogPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const posts = getAllPosts(locale);
-  const categories = getAllCategories(locale);
+  const posts = await getAllPosts(locale);
+  const categories = await getAllCategories(locale);
   const t = await getTranslations({ locale, namespace: 'blog' });
 
-  const otros = getPostsInOtherLanguages(locale);
+  const otros = await getPostsInOtherLanguages(locale);
 
   return (
     <>

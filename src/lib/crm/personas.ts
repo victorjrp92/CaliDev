@@ -157,13 +157,17 @@ export type Hito = { at: string; tipo: string; titulo: string; detalle: string |
 
 /**
  * Todo lo que pasó con una persona, lo más nuevo primero: notas, cambios de
- * etapa de sus oportunidades, citas y mensajes de Instagram. Las tablas viejas
- * se leen en vivo; si una todavía no existe en esta base se omite.
+ * etapa de sus oportunidades, citas, correos, WhatsApp e Instagram. Las tablas
+ * viejas se leen en vivo; si una todavía no existe en esta base se omite.
+ * Con `actor`, los mensajes de WhatsApp e Instagram son solo los que ve en la bandeja.
  */
-export async function lineaDeTiempo(id: number, limite = 100): Promise<Hito[]> {
+export async function lineaDeTiempo(id: number, limite = 100, actor?: Actor): Promise<Hito[]> {
   const p = await personaPorId(id);
   if (!p) throw new ErrorCrm(404, "no_existe", `No hay persona ${id}.`);
   const hitos: Hito[] = [];
+  // import() y no import: la bandeja usa este módulo para crear personas.
+  const visibles = actor && new Set((await (await import("./bandeja/conversaciones")).listarConversaciones(actor, { personaId: id })).map((c) => `${c.canal}:${c.clave}`));
+  const seVe = (canal: string, clave: string) => !visibles || visibles.has(`${canal}:${clave}`);
 
   const notas = await sql<{ id: number; tipo: string; cuerpo: string; created_at: string; autor: string | null }>`
     SELECT n.id, n.tipo, n.cuerpo, n.created_at, u.nombre AS autor FROM crm_notas n LEFT JOIN crm_usuarios u ON u.id = n.autor_id
@@ -217,10 +221,18 @@ export async function lineaDeTiempo(id: number, limite = 100): Promise<Hito[]> {
       SELECT id, contrato_id, correo, ok, at FROM crm_contrato_envios WHERE firmante_id = ANY(${firmantes})`;
     for (const e of envios.rows) hitos.push({ at: e.at, tipo: "contrato", titulo: e.ok ? "Enlace de firma enviado" : "Falló el envío del enlace", detalle: e.correo, entidad: "contrato", entidad_id: String(e.contrato_id) });
   }
-  if (p.igsid) {
+  if (p.igsid && seVe("instagram", p.igsid)) {
     const r = await opcional("social_mensajes", () => sql<{ id: string; texto: string | null; nuestro: boolean; ts: string }>`
       SELECT id, texto, nuestro, ts FROM social_mensajes WHERE igsid = ${p.igsid} ORDER BY ts DESC LIMIT 30`);
     for (const m of r) hitos.push({ at: m.ts, tipo: "dm", titulo: m.nuestro ? "DM enviado" : "DM recibido", detalle: m.texto, entidad: "dm", entidad_id: m.id });
+  }
+
+  const whats = await sql<{ id: number; hilo: string; sentido: string; estado: string; cuerpo: string; created_at: string; autor: string | null }>`
+    SELECT m.id, m.hilo, m.sentido, m.estado, m.cuerpo, m.created_at, u.nombre AS autor FROM crm_mensajes m
+    LEFT JOIN crm_usuarios u ON u.id = m.autor_id WHERE m.persona_id = ${id} AND m.canal = 'whatsapp' ORDER BY m.id DESC LIMIT 30`;
+  for (const m of whats.rows.filter((x) => seVe("whatsapp", x.hilo))) {
+    const titulo = m.sentido === "entrante" ? "WhatsApp recibido" : `${m.estado === "fallo" ? "WhatsApp que no salió" : "WhatsApp"} de ${m.autor ?? "Calidev"}`;
+    hitos.push({ at: m.created_at, tipo: "whatsapp", titulo, detalle: m.cuerpo, entidad: "mensaje", entidad_id: String(m.id) });
   }
 
   // Correos del CRM (8-dic-2026): enviados y respuestas, con el hilo para abrir la conversación.

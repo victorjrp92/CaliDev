@@ -76,6 +76,8 @@
   /* `hyphens` y no `overflow-wrap:anywhere`: ese encoge una columna hasta partir «USA» letra por letra. */
   .articulo th,.articulo td{padding:.75rem .6rem;border-bottom:1px solid var(--linde);text-align:left;vertical-align:top;hyphens:auto}
   .articulo th{font-weight:650;border-bottom:3px solid var(--tinta)}
+  /* En el teléfono, una tabla de muchas columnas se desliza dentro de su caja y no empuja la página. */
+  @media (max-width:640px){.articulo table{display:block;overflow-x:auto}.articulo th,.articulo td{min-width:5.2rem}}
   .compartir{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;min-height:44px;margin-top:3.5rem;padding-top:1.4rem;border-top:1px solid var(--linde)}
 
   @media (max-width:900px){

@@ -48,7 +48,7 @@ export default async function OportunidadPagina({ params }: { params: Promise<{ 
     verCorreos ? listarMensajes(a, { oportunidadId: id }) : Promise.resolve(null),
     verCorreos ? listarPlantillas(a, { canal: "correo" }) : Promise.resolve(null),
     verCorreos && o.persona_id ? personaPorId(o.persona_id) : Promise.resolve(null),
-    verCorreos && o.persona_id ? lineaDeTiempo(o.persona_id, 100) : Promise.resolve(null),
+    verCorreos && o.persona_id ? lineaDeTiempo(o.persona_id, 100, a) : Promise.resolve(null),
   ]);
   const escribir = tiene(a, "ventas:escribir");
   // Sin precio de lista publicado no hay con qué cotizar: se dice en Productos, aquí no se muestra el formulario.

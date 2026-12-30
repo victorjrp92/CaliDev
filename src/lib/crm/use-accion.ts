@@ -1,8 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { mensajeDe } from "./llamar";
+import { useRefrescar } from "./refresco";
 
 /**
  * Estado de una acción de la UI: enviando, error y, al terminar bien, refresca
@@ -10,7 +10,7 @@ import { mensajeDe } from "./llamar";
  * no un estado copiado en el cliente).
  */
 export function useAccion() {
-  const router = useRouter();
+  const refrescar = useRefrescar();
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -19,7 +19,7 @@ export function useAccion() {
     setError(null);
     try {
       const r = await fn();
-      if (o.refrescar !== false) router.refresh();
+      if (o.refrescar !== false) refrescar();
       return r;
     } catch (e) {
       setError(mensajeDe(e));

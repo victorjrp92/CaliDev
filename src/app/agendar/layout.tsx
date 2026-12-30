@@ -2,6 +2,7 @@ import "@/app/globals.css";
 import "@/styles/senal.css";
 import type { Metadata } from "next";
 import { Archivo, IBM_Plex_Mono } from "next/font/google";
+import { Medidor } from "@/components/medidor";
 
 /**
  * Layout de la agenda pública: mismas fuentes y paleta que las citas, sin
@@ -22,6 +23,7 @@ export default function AgendarLayout({ children }: { children: React.ReactNode 
     <html lang="es" className={`${archivo.variable} ${plex.variable}`}>
       <body className="senal bg-[var(--hueso)] font-[family-name:var(--font-archivo)] text-[var(--tinta)] antialiased">
         {children}
+        <Medidor />
       </body>
     </html>
   );

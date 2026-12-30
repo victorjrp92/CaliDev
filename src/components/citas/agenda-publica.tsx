@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 
+/** Le dice al medidor (`medidor.tsx`) hasta dónde llegó la persona. */
+const avisar = (paso: "datos" | "reserva") => window.dispatchEvent(new CustomEvent("web:paso", { detail: paso }));
+
 export type DiaLibre = { dia: string; horarios: { id: string; hora: string; descripcion: string }[] };
 
 /**
@@ -33,8 +36,10 @@ export function AgendaPublica({ dias, codigo }: { dias: DiaLibre[]; codigo: stri
     }).catch(() => null);
     const json = res ? await res.json().catch(() => ({})) : {};
     setEnviando(false);
-    if (res?.ok) setListo({ descripcion: json.descripcion, google: json.google });
-    else {
+    if (res?.ok) {
+      setListo({ descripcion: json.descripcion, google: json.google });
+      avisar("reserva");
+    } else {
       setEstado(json.error ?? "Sin conexión. Intenta de nuevo.");
       if (json.ocupado) setElegido(null);
     }
@@ -71,7 +76,7 @@ export function AgendaPublica({ dias, codigo }: { dias: DiaLibre[]; codigo: stri
                     type="button"
                     aria-pressed={elegido === h.id}
                     aria-label={h.descripcion}
-                    onClick={() => setElegido(h.id)}
+                    onClick={() => { setElegido(h.id); avisar("datos"); }}
                     className={`h-11 cursor-pointer rounded-xl border-[1.5px] px-4 text-[15px] font-semibold ${
                       elegido === h.id ? "border-[var(--verde)] bg-[var(--verde)] text-white" : "border-[#D8DCD4] bg-white text-[var(--tinta)]"
                     }`}

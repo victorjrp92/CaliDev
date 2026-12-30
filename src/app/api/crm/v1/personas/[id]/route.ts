@@ -15,7 +15,7 @@ export const GET = api<P>(async (request, ctx) => {
   if (!persona) throw new ErrorCrm(404, "no_existe", `No hay persona ${id}.`);
   return ok({
     persona,
-    linea_de_tiempo: await lineaDeTiempo(id),
+    linea_de_tiempo: await lineaDeTiempo(id, 100, a),
     oportunidades: puede(a, "ventas:leer") ? await listarOportunidades({ personaId: id }) : null,
     notas: puede(a, "notas:leer") ? await notasDe("persona", id) : null,
   });

@@ -1,17 +1,13 @@
 import { getPostBySlug, getAllPosts, getRelatedPosts } from '@/lib/blog';
-import { MDXRemote } from 'next-mdx-remote/rsc';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { ShareButtons } from '@/components/share-buttons';
-import { BloqueCodigo } from '@/components/blog/bloque-codigo';
 import { FichaArticulo } from '@/components/blog/ficha-articulo';
+import { TextoArticulo } from '@/components/blog/texto-articulo';
 import { alternatesDe, urlCanonica } from '@/lib/canonica';
-import remarkGfm from 'remark-gfm';
-import rehypeSlug from 'rehype-slug';
-import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 
 export async function generateStaticParams() {
-  const posts = getAllPosts();
+  const posts = await getAllPosts();
   return posts.map(post => ({ slug: post.slug }));
 }
 
@@ -37,7 +33,7 @@ export async function generateStaticParams() {
  */
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
-  const post = getPostBySlug(slug, locale);
+  const post = await getPostBySlug(slug, locale);
   if (!post) return { title: 'Post Not Found' };
   const ruta = `/blog/${slug}`;
   return {
@@ -59,12 +55,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function BlogPostPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
-  const post = getPostBySlug(slug, locale);
+  const post = await getPostBySlug(slug, locale);
   const t = await getTranslations({ locale, namespace: 'blog' });
 
   if (!post) notFound();
 
-  const relacionados = getRelatedPosts(post);
+  const relacionados = await getRelatedPosts(post);
 
   const fecha = new Date(post.date).toLocaleDateString(locale, {
     year: 'numeric',
@@ -92,22 +88,13 @@ export default async function BlogPostPage({ params }: { params: Promise<{ local
         {/* Los estilos de `.articulo` viven en rutas/blog.css porque MDX genera
             las etiquetas y aquí no hay dónde ponerles clase. */}
         <article className="articulo">
-          <MDXRemote
-            source={post.content}
-            components={{ pre: (p) => <BloqueCodigo {...p} copiar={t('copiar')} copiado={t('copiado')} /> }}
-            options={{
-              mdxOptions: {
-                remarkPlugins: [remarkGfm],
-                rehypePlugins: [rehypeSlug, [rehypeAutolinkHeadings, { behavior: 'wrap' }]],
-              },
-            }}
-          />
+          <TextoArticulo texto={post.content} formato={post.format} copiar={t('copiar')} copiado={t('copiado')} />
         </article>
         <ShareButtons title={post.title} />
       </div>
 
       {relacionados.length > 0 && (
-        <section className="blog-mas">
+        <section className="blog-mas" id="mas-articulos">
           <div className="ancho">
             <h2>{t('related')}</h2>
             <ul className="fichas">

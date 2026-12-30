@@ -258,8 +258,8 @@ export async function conversacionesEspontaneas() {
 
 /** Mensajes guardados de una persona y cuándo escribió ella por última vez (para la ventana de 24 h). */
 export async function mensajesDe(igsid: string) {
-  const { rows } = await sql`SELECT id, texto, nuestro, ts, origen, estado FROM social_mensajes WHERE igsid = ${igsid} ORDER BY ts ASC LIMIT 300`;
-  const mensajes = rows.map((r) => ({
+  const { rows } = await sql`SELECT id, texto, nuestro, ts, origen, estado FROM social_mensajes WHERE igsid = ${igsid} ORDER BY ts DESC LIMIT 300`;
+  const mensajes = rows.reverse().map((r) => ({
     id: r.id as string, texto: (r.texto ?? "") as string, nuestro: Boolean(r.nuestro),
     ts: new Date(r.ts).toISOString(), origen: (r.origen ?? (r.nuestro ? "agente" : "persona")) as string, estado: r.estado as string | null,
   }));

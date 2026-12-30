@@ -1,7 +1,7 @@
 ---
 titulo: Datenschutzerklärung
 descripcion: Welche personenbezogenen Daten CaliDev verarbeitet, wozu, an wen wir sie weitergeben und wie Sie Ihre Rechte ausüben.
-vigencia: 30. September 2026
+vigencia: 28. Dezember 2026
 ---
 
 ## 1. Verantwortlicher
@@ -57,7 +57,9 @@ Auf der öffentlichen Website verwenden wir ein einziges Cookie, `NEXT_LOCALE`, 
 
 Wir verwenden weder Google Analytics noch Werbepixel von Meta oder anderen Netzwerken noch Cookies Dritter zu Werbe- oder Profilingzwecken. Schriftarten werden von unserer eigenen Domain ausgeliefert. Die privaten Bereiche der Website, die nur unser Team nutzt, verwenden Sitzungscookies für die Anmeldung.
 
-Da wir Sie nicht websiteübergreifend verfolgen, gibt es mit einem „Do Not Track“- oder Global-Privacy-Control-Signal nichts abzuschalten: Die Website verhält sich mit und ohne diese Signale gleich.
+Um zu erfahren, welche Teile der Website helfen und welche stören, führen wir eine eigene Messung durch: welche Seiten und Abschnitte wie lange angesehen werden, woher Besuche kommen, Gerätetyp, Sprache, Land und ob ein Gespräch gebucht wurde. Sie speichert nichts auf Ihrem Gerät, erfasst nicht, was Sie eingeben, und wird nicht an Werbenetzwerke weitergegeben. Um zu erkennen, dass zwei Seiten zum selben Besuch gehören, berechnen wir einen Code aus Ihrer IP-Adresse, Ihrem Browser und einem Schlüssel, der täglich wechselt; die IP-Adresse wird nicht mit der Messung gespeichert, und der Schlüssel wird am nächsten Tag gelöscht, sodass der Code Sie an einem anderen Tag nicht wiedererkennen kann.
+
+Sendet Ihr Browser ein „Do Not Track“- oder Global-Privacy-Control-Signal, wird Ihr Besuch nicht gemessen. Die Website funktioniert genauso.
 
 ## 6. An wen wir Ihre Daten weitergeben
 

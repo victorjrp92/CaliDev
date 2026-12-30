@@ -1,6 +1,11 @@
 {
   "crons": [
     { "path": "/api/citas/recordatorios", "schedule": "0 14 * * *" },
-    { "path": "/api/crm/agentes", "schedule": "0 12 * * *" }
+    { "path": "/api/crm/agentes", "schedule": "0 12 * * *" },
+    { "path": "/api/crm/agentes/prospeccion", "schedule": "0 4-11 * * *" },
+    { "path": "/api/crm/agentes/leads", "schedule": "0 12-23 * * 1-5" },
+    { "path": "/api/crm/agentes/correo-frio", "schedule": "*/15 13-21 * * 1-5" },
+    { "path": "/api/crm/agentes/redactor", "schedule": "0 10 * * 1,4" },
+    { "path": "/api/crm/agentes/web", "schedule": "0 11,12 * * 1" }
   ]
 }

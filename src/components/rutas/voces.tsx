@@ -24,7 +24,7 @@ const TEXTO = {
 export function Voces({ idioma }: ConIdioma) {
   const t = TEXTO[idioma];
   return (
-    <section className="voces ancho">
+    <section className="voces ancho" id="voces">
       <Voz foto="/rutas/nadia.webp" nombre="Nadia" cargo={t.nadiaCargo}>
         {t.nadia}
       </Voz>

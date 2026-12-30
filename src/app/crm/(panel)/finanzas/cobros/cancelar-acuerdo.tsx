@@ -1,13 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FalloApi, llamar } from "@/lib/crm/llamar";
+import { useRefrescar } from "@/lib/crm/refresco";
 import { useAccion } from "@/lib/crm/use-accion";
 
 /** Cancelar un acuerdo que espera firma: pide el motivo y confirma; las cuotas vuelven a la normalidad. */
 export function CancelarAcuerdo({ id }: { id: number }) {
-  const router = useRouter();
+  const refrescar = useRefrescar();
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState("");
   const { enviando, error, setError, correr } = useAccion();
@@ -20,7 +20,7 @@ export function CancelarAcuerdo({ id }: { id: number }) {
         return await llamar("PATCH", `/acuerdos/${id}`, { accion: "cancelar", motivo: motivo.trim() }, { clave: crypto.randomUUID() });
       } catch (e) {
         // Ya lo firmó: el acuerdo quedó aplicado, así que la página debe mostrarlo así.
-        if (e instanceof FalloApi && e.error.codigo === "ya_firmado") router.refresh();
+        if (e instanceof FalloApi && e.error.codigo === "ya_firmado") refrescar();
         throw e;
       }
     });

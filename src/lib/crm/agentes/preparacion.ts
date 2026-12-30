@@ -43,7 +43,7 @@ async function contextoDe(cita: CitaAgenda): Promise<Contexto> {
     ? ((await sql<Empresa>`SELECT nombre, nit, sector, sitio, notas FROM crm_empresas WHERE id = ${persona.empresa_id}`).rows[0] ?? null)
     : null;
   const conversacion = persona
-    ? (await lineaDeTiempo(persona.id, 60)).filter((h) => ["dm", "formulario", "contacto", "nota"].includes(h.tipo) && h.detalle)
+    ? (await lineaDeTiempo(persona.id, 60)).filter((h) => ["dm", "whatsapp", "formulario", "contacto", "nota"].includes(h.tipo) && h.detalle)
     : [];
   return { cita, mensajeCita, persona, empresa, conversacion, registro: await registroPorNit(empresa?.nit) };
 }

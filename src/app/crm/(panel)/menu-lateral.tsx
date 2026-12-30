@@ -19,7 +19,7 @@ function iniciales(nombre: string) {
  * enlace hasta que la sección exista. En el teléfono el menú se vuelve una
  * fila que se desplaza de lado.
  */
-export function MenuLateral({ nombre, rol, pendientes, agentes, flujos, finanzas, propias }: { nombre: string; rol: string; pendientes: number; agentes: boolean; flujos: boolean; finanzas: boolean; propias: boolean }) {
+export function MenuLateral({ nombre, rol, pendientes, esperan, agentes, flujos, finanzas, propias }: { nombre: string; rol: string; pendientes: number; esperan: number; agentes: boolean; flujos: boolean; finanzas: boolean; propias: boolean }) {
   const ruta = usePathname();
   const nav = useRef<HTMLElement>(null);
   // En el teléfono el menú es una fila que se desplaza: la sección activa tiene que quedar a la vista.
@@ -33,6 +33,7 @@ export function MenuLateral({ nombre, rol, pendientes, agentes, flujos, finanzas
       titulo: "Día a día",
       items: [
         { href: "/crm/hoy", texto: "Hoy", icono: "sol" },
+        { href: "/crm/bandeja", texto: "Bandeja", icono: "mensajes", cuenta: esperan },
         { href: "/crm/procesos", texto: "Procesos", icono: "mapa" },
         { href: "/crm/agenda", texto: "Agenda", icono: "calendario" },
         { href: "/crm/aprobaciones", texto: "Aprobaciones", icono: "escudo", cuenta: pendientes },
@@ -41,6 +42,9 @@ export function MenuLateral({ nombre, rol, pendientes, agentes, flujos, finanzas
     {
       titulo: "Comercial",
       items: [
+        { href: "/crm/prospectos", texto: "Prospectos", icono: "lupa" },
+        { href: "/crm/blog", texto: "Blog", icono: "documento" },
+        { href: "/crm/web", texto: "Página web", icono: "globo" },
         { href: "/crm/ventas", texto: "Ventas", icono: "barras" },
         { href: "/crm/contactos", texto: "Contactos", icono: "personas" },
         { href: "/crm/contratos", texto: "Contratos", icono: "documento" },

@@ -17,6 +17,12 @@ export const AGENTES = {
   adopcion: "Agente de adopción",
   novedades: "Agente de novedades",
   blog: "Agente del blog",
+  // 27-dic-2026: buscan clientes y escriben; quien envía y publica es una persona.
+  prospeccion: "Agente de prospección",
+  redactor: "Agente redactor",
+  // 28-dic-2026: mide calidev.dev y propone mejoras; no toca la página.
+  web: "Agente de la página web",
+  asistente: "Asistente de mensajes",
 } as const;
 export type ClaveAgente = keyof typeof AGENTES;
 

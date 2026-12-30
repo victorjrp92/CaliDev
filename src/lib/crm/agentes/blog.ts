@@ -18,11 +18,11 @@ export type ResultadoBlog = { omitido?: "inactivo"; articulos: number; correos: 
 
 const SITIO = () => process.env.NEXT_PUBLIC_SITE_URL || "https://calidev.dev";
 
-export async function avisarBlog(cupo: Cupo, ahora = new Date(), articulos: ArticuloBlog[] = getAllPosts("es")): Promise<ResultadoBlog> {
+export async function avisarBlog(cupo: Cupo, ahora = new Date(), articulos?: ArticuloBlog[]): Promise<ResultadoBlog> {
   const f = await flujoPorTipo("blog");
   if (!puedeEnviarSolo(f)) return { omitido: "inactivo", articulos: 0, correos: {} };
   const corte = ahora.getTime() - f.dias * 864e5;
-  const nuevos = articulos
+  const nuevos = (articulos ?? (await getAllPosts("es")))
     .filter((a) => {
       const t = Date.parse(`${a.date.slice(0, 10)}T12:00:00Z`);
       return t >= corte && t <= ahora.getTime() + 864e5;

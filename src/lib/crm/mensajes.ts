@@ -50,6 +50,9 @@ export type Mensaje = {
   proveedor_id: string | null;
   /** El flujo de agente que lo envió solo (ola 4); null = lo escribió una persona. */
   flujo: string | null;
+  /** Solo WhatsApp: cuándo le llegó y cuándo lo leyó. */
+  entregado_at: string | null;
+  leido_at: string | null;
   created_at: string;
 };
 
@@ -78,7 +81,7 @@ export function personaDeToken(token: string): number | null {
   return dada.length === esperada.length && timingSafeEqual(dada, esperada) ? id : null;
 }
 
-/** Marca la baja (idempotente: la fecha de la primera se conserva). `actor` null = la pidió la persona. */
+/** Marca la baja (la fecha de la primera se conserva; en WhatsApp vale la última, porque si vuelve a escribir se le contesta). `actor` null = la pidió la persona. */
 export async function marcarBaja(actor: Actor | null, personaId: number, tipo: TipoBaja, origen: string): Promise<void> {
   if (actor) exigir(actor, "contactos:escribir");
   if (!(TIPOS_BAJA as readonly string[]).includes(tipo)) throw new ErrorCrm(400, "campo_invalido", `tipo: ${TIPOS_BAJA.join(", ")}.`, "tipo");
@@ -86,7 +89,7 @@ export async function marcarBaja(actor: Actor | null, personaId: number, tipo: T
   const r =
     tipo === "comercial" ? await sql`UPDATE crm_personas SET baja_comercial_at = COALESCE(baja_comercial_at, NOW()), baja_origen = ${o}, updated_at = NOW() WHERE id = ${personaId} RETURNING id`
     : tipo === "servicio" ? await sql`UPDATE crm_personas SET baja_servicio_at = COALESCE(baja_servicio_at, NOW()), baja_origen = ${o}, updated_at = NOW() WHERE id = ${personaId} RETURNING id`
-    : await sql`UPDATE crm_personas SET baja_whatsapp_at = COALESCE(baja_whatsapp_at, NOW()), baja_origen = ${o}, updated_at = NOW() WHERE id = ${personaId} RETURNING id`;
+    : await sql`UPDATE crm_personas SET baja_whatsapp_at = NOW(), baja_origen = ${o}, updated_at = NOW() WHERE id = ${personaId} RETURNING id`;
   if (!r.rows[0]) throw new ErrorCrm(404, "no_existe", `No hay persona ${personaId}.`);
   await auditar(actor, "baja", "persona", personaId, null, { tipo, origen: o });
 }
@@ -300,7 +303,7 @@ export async function despacharCorreo(actor: Actor, d: NuevoCorreo, o: { flujo?:
   return m;
 }
 
-async function mensajePorId(id: number): Promise<Mensaje | null> {
+export async function mensajePorId(id: number): Promise<Mensaje | null> {
   const r = await sql<Mensaje>`SELECT m.*, u.nombre AS autor FROM crm_mensajes m LEFT JOIN crm_usuarios u ON u.id = m.autor_id WHERE m.id = ${id}`;
   return r.rows[0] ?? null;
 }
@@ -310,7 +313,7 @@ export async function listarMensajes(actor: Actor, f: { personaId?: number | nul
   if (!f.personaId && !f.oportunidadId && !f.hilo) throw new ErrorCrm(400, "campo_requerido", "Filtra por persona_id, oportunidad_id o hilo.", "persona_id");
   const r = await sql<Mensaje>`
     SELECT m.*, u.nombre AS autor FROM crm_mensajes m LEFT JOIN crm_usuarios u ON u.id = m.autor_id
-    WHERE (${f.personaId ?? null}::int IS NULL OR m.persona_id = ${f.personaId ?? null})
+    WHERE m.canal = 'correo' AND (${f.personaId ?? null}::int IS NULL OR m.persona_id = ${f.personaId ?? null})
       AND (${f.oportunidadId ?? null}::int IS NULL OR m.oportunidad_id = ${f.oportunidadId ?? null}
            OR m.hilo IN (SELECT hilo FROM crm_mensajes WHERE oportunidad_id = ${f.oportunidadId ?? null}))
       AND (${f.hilo ?? null}::text IS NULL OR m.hilo = ${f.hilo ?? null})
@@ -321,16 +324,21 @@ export async function listarMensajes(actor: Actor, f: { personaId?: number | nul
 /* ---------- Entrantes ---------- */
 
 /** Lo citado de la respuesta («> …», «El lunes … escribió:») no se guarda: el hilo ya lo tiene. */
-export function limpiarRespuesta(texto: string): string {
+export const limpiarRespuesta = (texto: string): string => sinCita(texto) || texto.trim();
+
+/** Solo lo que escribió la persona: vacío si mandó únicamente la cita. */
+export function sinCita(texto: string): string {
   const lineas = texto.replace(/\r\n/g, "\n").split("\n");
   const fuera: string[] = [];
-  for (const l of lineas) {
+  for (const [i, l] of lineas.entries()) {
     if (/^\s*>/.test(l)) break;
-    if (/^\s*(El|On)\b.{0,200}(escribió|wrote):\s*$/i.test(l)) break;
-    if (/^-{2,}\s*(Original Message|Mensaje original)/i.test(l)) break;
+    // Gmail parte «El lun, 4 ene…, Fulano <…> escribió:» en dos líneas cuando es larga.
+    if (/^\s*(El|On)\b/i.test(l) && /(escribió|wrote):\s*$/i.test(l) || /^\s*(El|On)\b.{0,200}\d.{0,200}(escribió|wrote):\s*$/i.test(`${l} ${lineas[i + 1] ?? ""}`)) break;
+    if (/^-{2,}\s*(Original Message|Mensaje original)/i.test(l) || /^_{10,}\s*$/.test(l)) break;
+    if (/^\s*(De|From):\s/i.test(l) && /^\s*(Enviado|Sent|Fecha|Date|Para|To)\b.*:/i.test(lineas[i + 1] ?? "")) break; // Outlook
     fuera.push(l);
   }
-  return fuera.join("\n").trim() || texto.trim();
+  return fuera.join("\n").trim();
 }
 
 const sinHtml = (h: string) => h.replace(/<style[\s\S]*?<\/style>/gi, "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
@@ -338,7 +346,7 @@ const sinHtml = (h: string) => h.replace(/<style[\s\S]*?<\/style>/gi, "").replac
 /** «BAJA», «unsubscribe», «no me escriban más» como primera línea: baja comercial inmediata. */
 export const pideBaja = (texto: string) => /^\s*(baja|darme de baja|unsubscribe|stop|no me escriban m[aá]s)\b/i.test(texto);
 
-function direccion(v: string): { correo: string; nombre: string | null } {
+export function direccion(v: string): { correo: string; nombre: string | null } {
   const m = v.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
   return m ? { correo: m[2].trim().toLowerCase(), nombre: m[1].trim() || null } : { correo: v.trim().toLowerCase(), nombre: null };
 }

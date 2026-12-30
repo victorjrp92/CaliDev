@@ -35,14 +35,15 @@ test("la auditoría no se puede editar ni borrar", async () => {
   const v = await dueno();
   const r = await sql<{ id: string }>`SELECT id FROM crm_auditoria WHERE entidad = 'usuario' AND entidad_id = ${String(v.usuario.id)}`;
   assert.equal(r.rows.length, 1, "crear un usuario deja una fila de auditoría");
-  // Conexión propia: pglite-socket 0.1.1 deja una respuesta sobrante tras el error de un
-  // trigger y la conexión siguiente recibe un resultado ajeno. Postgres real no lo hace.
-  const aparte = postgres(process.env.SUPABASE_DB_URL!, { prepare: false, max: 1, onnotice: () => {} });
-  try {
-    await assert.rejects(aparte`UPDATE crm_auditoria SET accion = 'x' WHERE id = ${r.rows[0].id}`, /solo admite INSERT/);
-    await assert.rejects(aparte`DELETE FROM crm_auditoria WHERE id = ${r.rows[0].id}`, /solo admite INSERT/);
-  } finally {
-    await aparte.end({ timeout: 1 });
+  // Una conexión por intento: pglite-socket 0.1.1 deja una respuesta sobrante tras el error de un
+  // trigger y lo siguiente que se pida recibe un resultado ajeno. Postgres real no lo hace.
+  for (const intento of ["UPDATE crm_auditoria SET accion = 'x' WHERE id = $1", "DELETE FROM crm_auditoria WHERE id = $1"]) {
+    const aparte = postgres(process.env.SUPABASE_DB_URL!, { prepare: false, max: 1, onnotice: () => {} });
+    try {
+      await assert.rejects(aparte.unsafe(intento, [r.rows[0].id]), /solo admite INSERT/);
+    } finally {
+      await aparte.end({ timeout: 1 });
+    }
   }
 });
 
