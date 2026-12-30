@@ -16,7 +16,7 @@ const TEXTO = {
         "Ha formado a estudiantes en maquetación web (HTML, CSS y bases de WordPress) en modalidad virtual.",
       ],
       texto:
-        "Con más de 7 años de experiencia en TI, une desarrollo web, orden de requerimientos y docencia en entornos reales; cursa una Maestría en Gerencia de Ingeniería en la UAO.",
+        "Con más de 7 años de experiencia en TI, une desarrollo web, orden de requerimientos y docencia en entornos reales; cursa una Maestría en Gerencia de Ingeniería.",
     },
     victor: {
       papel: "Entiende tu negocio y arma el plan.",
@@ -46,7 +46,7 @@ const TEXTO = {
         "Has trained students in web layout (HTML, CSS and WordPress basics) in online courses.",
       ],
       texto:
-        "With more than 7 years of experience in IT, combines web development, requirements management and teaching in real settings. Studying for a master's in Engineering Management at UAO, in Cali.",
+        "With more than 7 years of experience in IT, combines web development, requirements management and teaching in real settings. Studying for a master's in Engineering Management.",
     },
     victor: {
       papel: "Understands your business and draws up the plan.",
